@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: handoff 문서를 쓰거나(무엇을 담고 무엇을 빼나) 병합·to-do 종료 때 정리할 때, handoff가 길어져 손볼 때, 또는 작업 브랜치에 있거나 여러 세션이 같은 clone을 쓰는 동안 docs-branch 문서(handoff·to-do·결정 기록)를 고칠 때
+description: 세션을 시작해 이어받을 작업을 고를 때, handoff 문서를 쓰거나(무엇을 담고 무엇을 빼나) 병합·to-do 종료 때 정리할 때, handoff가 길어져 손볼 때, 또는 작업 브랜치에 있거나 여러 세션이 같은 clone을 쓰는 동안 docs-branch 문서(handoff·to-do·결정 기록)를 고칠 때
 ---
 
 # 작업 인계(handoff) 규칙
@@ -17,7 +17,8 @@ description: handoff 문서를 쓰거나(무엇을 담고 무엇을 빼나) 병�
 - **handoff는 작업 브랜치가 아니라 `docs-branch`(기본 `main`)에 직접 커밋한다.** handoff는 브랜치가 병합돼야 참이 되는 문서가 아니라 **지금 참인 문서**다. 브랜치 안에 갇혀 있으면 정작 읽어야 할 다음 손(다른 세션·다른 PC·다른 에이전트)이 브랜치를 fetch하기 전엔 못 본다. 판정 기준 한 줄: **병합 전에도 참이면 `docs-branch`로, 그 브랜치의 코드가 병합돼야 참이 되면(README·API 문서 등) 코드와 같은 커밋으로.**
 - **같은 커밋 대신 순서가 보장한다 — 브랜치를 먼저 push하고 그다음 handoff를 올린다.** 막아야 할 실패는 예나 지금이나 *작업물 없이 handoff만 올라가는 것*이다. handoff 헤더의 `마지막 커밋 <sha>`는 **이미 push된 sha**여야 한다. 역순으로 하면 아무도 받을 수 없는 커밋을 가리킨 채 인계가 끝난다.
 - **병합되면 지운다 — `docs-branch`에서 지운다.** 브랜치 PR에 handoff 삭제를 섞지 않는다(애초에 브랜치엔 없는 파일이다). 살아남은 handoff는 유령 문서다.
-- **세션을 시작하면 현재 브랜치의 handoff부터 읽는다**(갈래 단위면 색인 `handoff.md`부터). 있으면 읽고 시작하고, 없으면 새 작업이다.
+- **세션을 시작하면 열린 handoff 전부와 진행 중 to-do를 훑고, 현재 브랜치의 handoff부터 읽는다**(갈래 단위면 색인 `handoff.md`부터). 훑는 건 `docs-branch` 기준 `handoff` 디렉터리의 파일마다 `갱신`·`다음 한 수`, `todo`에서 `상태: 진행`인 항목의 제목이다(→ 아래 "도착할 때"). 현재 브랜치 것만 읽으면 `docs-branch`에서 시작한 세션은 옆 파일을 열지 않는다 — 다른 PC에서 main만 받아 시작하던 저장소들이 그래서 handoff를 `main.md` 하나로 몰았다(baikal 79줄 · zitadel, ness 2026-12-01).
+- **`docs-branch` 자체의 handoff(`main.md` 등)는 만들지 않는다.** 병합이 없으니 지울 때도 오지 않아 기록 저장소로 커진다(→ 아래 "실패 모드"). `docs-branch`에서 하다 세션을 넘기는 일은 to-do의 `손봐야 할 곳`에 받고, 그런 일이 잦은 저장소면 `handoff-unit: todo`로 바꾼다.
 - **secret을 적지 않는다.** 커밋되는 파일이다. 필요한 값은 "무엇이 필요한지"(키 이름·포트)로만 쓰고 값 자체는 쓰지 않는다.
 
 ## 언제 쓰나
@@ -135,23 +136,32 @@ handoff는 **작업의 기준 문서가 아니다.** 무엇을 할지·어디까
 
 **도착할 때**
 
-1. ```sh
-   git fetch --all && git switch <branch> && git pull
+1. **열린 작업부터 훑는다.** 이어받을 브랜치는 이 목록을 보고 정한다 — 어느 브랜치로 갈지 모르는 채 시작하는 게 보통이다. `docs-branch` 기준으로 보므로 지금 체크아웃과 상관없다.
+   ```sh
+   git fetch --all
+   git ls-tree --name-only origin/main docs/handoff/                # 열린 handoff 전부
+   git grep -l -F '**상태:** 진행' origin/main -- docs/to-do/        # 진행 중 to-do
    ```
-2. handoff를 읽는다. **브랜치가 아니라 `docs-branch`에 있다** — 브랜치를 체크아웃한 상태면 `git show origin/main:docs/handoff/<브랜치명>.md`. 지금 굴러가는 작업 목록이 궁금하면 main에서 `ls docs/handoff/`. `먼저 읽을 것`에 걸린 문서를 이어서 연다.
-3. 워크트리가 필요하면 handoff 헤더의 명령으로 복원한다: `git worktree add <경로> <branch>`.
-4. `검증 상태`의 마지막 명령을 **다시 돌려** 베이스라인을 확인한다. 다른 PC에서 통과했다는 기록을 그대로 믿지 않는다.
-5. 이어서 작업하고, 손을 뗄 때 다시 "떠날 때"로 돌아간다.
+   handoff마다 `갱신`·`다음 한 수`만 본다. 로컬 `docs-branch`가 `origin`보다 뒤처졌으면 pull부터 한다 — 낡은 목록을 보고 고른다.
+2. ```sh
+   git switch <branch> && git pull
+   ```
+3. 그 브랜치의 handoff를 읽는다. **브랜치가 아니라 `docs-branch`에 있다** — 브랜치를 체크아웃한 상태면 `git show origin/main:docs/handoff/<브랜치명>.md`. `먼저 읽을 것`에 걸린 문서를 이어서 연다.
+4. 워크트리가 필요하면 handoff 헤더의 명령으로 복원한다: `git worktree add <경로> <branch>`.
+5. `검증 상태`의 마지막 명령을 **다시 돌려** 베이스라인을 확인한다. 다른 PC에서 통과했다는 기록을 그대로 믿지 않는다.
+6. 이어서 작업하고, 손을 뗄 때 다시 "떠날 때"로 돌아간다.
 
 **병합할 때**
 
 1. 병합 직후 **`docs-branch`에서** `docs/handoff/<브랜치명>.md`를 지우고 push한다(`git rm`). 브랜치 PR에 섞지 않는다 — 그 파일은 브랜치에 없다.
-2. to-do 상태를 완료로 갱신한다(md → Issue → Project) → [TODO 관리](../todo-workflow/SKILL.md).
+2. to-do 상태를 갱신한다(md → Issue → Project) → [TODO 관리](../todo-workflow/SKILL.md). 완료 기준이 병합이면 완료로, 병합 뒤 단계(배포·운영 확인)가 남았으면 `진행`으로 두고 아래 4번.
 3. **재사용할 교훈이 있었나 한 번 묻는다.** `이미 해봤고 안 된 것`과 `대화에서만 나온 결정`을 다시 읽고, 다른 프로젝트에서도 참일 것 하나라도 있으면 `dev-conventions/inbox/`에 후보로 남긴다(한 문단이면 된다 — 무엇을 관찰했고 왜 재사용 가능한지). 여기가 그 교훈이 사라지기 직전 마지막 지점이다.
    - **전역 규칙을 직접 고치지 않는다.** 제안만 하고 심사는 사람이 한다.
    - 이 프로젝트에서만 참이면 후보가 아니라 `decisions`나 프로젝트 문서로 간다. 결정이 아니라 「밟은 함정」이면 한 줄씩 모은 프로젝트 함정 목록(예: `docs/conventions/known-pitfalls.md`)이 자리다 — handoff에 「오늘 배운 함정」 절로 쌓아 두지 않는다.
    - 관찰된 실패가 없는 일반론이면 아무것도 남기지 않는다 — 그런 문서는 토큰만 쓴다.
-4. 남은 이야기가 있으면 handoff에 남기지 말고 **새 to-do로 등록**한다. handoff는 브랜치와 함께 사라지는 문서다.
+4. 남은 이야기가 있으면 handoff에 남기지 말고 **to-do로 받는다.** handoff는 브랜치와 함께 사라지는 문서다.
+   - **병합 뒤에도 세션을 넘기는 완료 단계**(배포 → 운영 확인, 「오늘 밤 스케줄러 실행 확인」 같은 것)는 그 to-do의 `손봐야 할 곳`에 **확인 방법까지** 적는다. `상태: 진행`이라 다음 세션이 시작할 때 훑는 목록에 뜬다. 인계가 가장 필요한 병합 뒤에 handoff는 이미 지워져 있다(ness #186, 2026-12-01).
+   - 이 브랜치 범위 밖의 이야기는 **새 to-do로 등록**한다.
 
 ### `docs-branch` 문서를 어디서 고치나
 

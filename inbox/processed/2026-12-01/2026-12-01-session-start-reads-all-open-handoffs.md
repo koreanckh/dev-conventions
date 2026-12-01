@@ -23,3 +23,10 @@
 재사용 이유: 여러 PC·여러 도구에서 main만 받아 시작하는 저장소는 모두 같은 이유로 `main.md`로 몰린다(baikal·zitadel에서 이미 일어났다). 병합 뒤 배포·확인을 완료 기준에 넣은 프로젝트(ness 등)는 병합 뒤 인계 공백도 같이 겪는다.
 
 적용 대기: ness는 `handoff` 파라미터가 아직 미정이다(AGENTS.md). 전역 규칙이 정해지면 그에 맞춰 ness에 `handoff: docs/handoff/`와 session-brief를 둔다.
+
+## 처리 (2026-12-01)
+
+- 승격안 1: always-on 「세션 시작 시」 줄과 handoff 원칙을 「`docs-branch`의 열린 handoff 전부 + `상태: 진행` to-do를 훑고 현재 브랜치 문서부터」로 바꿨다. 「도착할 때」는 순서를 바꿨다 — 이어받을 브랜치를 목록을 보고 고르므로, 훑기(`git ls-tree` · `git grep -F '**상태:** 진행'`)가 `git switch`보다 먼저다. 두 명령은 ness(to-do)·baikal(handoff)에서 실제로 돌려 확인했다. handoff `description`에 「세션을 시작해 이어받을 작업을 고를 때」를 더했다.
+- 승격안 2(hook): 사용자 판단으로 **보류** → `inbox/held-session-brief-hook.md`. 원인이 규칙을 잊은 게 아니라 규칙 내용이었으므로 내용만 고쳤다.
+- 승격안 3: 「병합하면 지운다」는 그대로 두었다. handoff 원칙에 「`docs-branch` 자체의 handoff(`main.md`)는 만들지 않는다」를 넣고, 「병합할 때」 2·4번에 병합 뒤 단계가 남으면 to-do를 `진행`으로 두고 `손봐야 할 곳`에 확인 방법까지 적게 했다.
+- 근거 확인: baikal `docs/handoff/main.md` 79줄, zitadel `docs/handoff.md` 53줄(2026-12-01 실측).

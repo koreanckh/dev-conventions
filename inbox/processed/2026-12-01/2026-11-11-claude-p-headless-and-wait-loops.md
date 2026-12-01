@@ -22,3 +22,8 @@
 - 반복문에는 상한 시간을 둔다.
 
 재사용 이유: 배포·배치 완료를 기다리는 모든 반복문에 같은 함정이 있다.
+
+## 처리 (2026-12-01)
+
+- 1번(`claude -p`): 기존 skill 어디에도 트리거가 맞지 않아(harness-engineering은 개발 하네스 설정) 새 skill `global/skills/claude-headless/SKILL.md`로 만들었다. 플래그는 Claude Code 2.1.333 `--help`로 다시 확인했다 — `--bare`는 "OAuth and keychain are never read". stdin 3초 대기는 재현하지 않았고 관찰 당시 동작으로 적었다.
+- 2번(기다리는 반복문): long-running-jobs에 「끝나길 기다리는 반복문은 조건 명령의 오류를 숨기지 않는다」 절로 넣고 `description`에 트리거를 더했다. deployment의 postgres 기다림 예시가 같은 함정(오류 숨김 + 상한 없음)이라 상한 있는 형태로 바꾸고 서로 링크했다.

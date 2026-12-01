@@ -8,3 +8,8 @@
 - 확인 방법: 새 notify 유닛은 실제로 한 번 띄워 `systemctl --user status`가 `active (running)`이고 저널에 `main PID` 줄이 없는지 본다.
 
 재사용 이유: uv로 관리하는 Python 서비스를 systemd notify·watchdog으로 돌리는 다른 프로젝트도 같은 함정을 밟는다. `poetry run`·`npm run`처럼 자식을 띄우는 다른 실행기도 마찬가지일 가능성이 크다(미확인).
+
+## 처리 (2026-12-01)
+
+- deployment 「배포 안전장치」에 불릿 하나(하위 셋)로 넣었다: `ExecStart`는 실행기 대신 venv 실행 파일, `NotifyAccess=main` 명시·`all` 금지, 한 번 실제로 띄워 확인. 다른 실행기(`poetry run`·`npm run`)는 「미확인」으로 그대로 적었다.
+- deployment `description`에 「서버에서 도는 서비스의 systemd 유닛을 쓸 때」를 더했다(기존 트리거가 Docker/GHA뿐이라 안 열렸을 자리).
