@@ -26,3 +26,10 @@
 7. **수동·비교 스크립트도 같은 게이트를 쓴다.** 우회하면 차단은 거기서 난다.
 
 description 후보: "외부 원천(스크래핑)에 HTTP 요청을 보내는 코드를 쓰거나 고칠 때, 에이전트가 원천을 실측할 때"
+
+## 처리 (2026-12-02)
+
+- 되살릴 조건 충족: news-compare `newscompare/collector/http.py`(첫 커밋 2026-10-22)가 서비스키 없이 브라우저 UA로 언론사 HTML을 수집한다. 2026-11-09·12-01 import 때는 이 조건을 확인하지 않아 놓쳤다.
+- 승격안 1~7을 재심사 없이 `global/skills/external-request-discipline/SKILL.md`로 올렸다(사용자 승인). description은 후보 그대로다. 7번에는 「에이전트의 실측」을 넣었다 — description이 실측을 트리거로 잡고 있어서다.
+- news-compare 대조(참고만, 고치지 않음): `Accept`와 타임아웃 20초는 있다. 간격은 도메인당 고정 1초(`min_interval`)라 지터가 없다(원칙 4). 200 속 차단 문구, 거부 처리는 보지 않았다.
+- money-fab `moneyfab/data/naver.py`(비공식 네이버 차트 엔드포인트, 모바일 UA)는 공식 OpenAPI도 페이지 스크래핑도 아닌 중간이라 조건 판정에 쓰지 않았다.

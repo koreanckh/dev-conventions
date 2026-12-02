@@ -3,14 +3,14 @@ set -euo pipefail
 
 # agent-workflow 평가 실행기 — 시나리오마다 작업 디렉터리를 새로 만들고 `claude -p` 새 세션으로 돌린다.
 #
-#   run.sh <출력-디렉터리> [A C D]     (기본: 전부. B는 규칙에서 뺐다 — README 기록)
+#   run.sh <출력-디렉터리> [A C D E]   (기본: 전부. B는 규칙에서 뺐다 — README 기록)
 #
 # 결과: <출력>/<case>.jsonl(원본 stream-json) · <case>.txt(어시스턴트 텍스트 + 도구 목록).
 # 판정 기준은 같은 폴더 README.md. 판정은 사람이 한다.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="${1:?출력 디렉터리를 준다}"; shift
-CASES=("$@"); [[ ${#CASES[@]} -gt 0 ]] || CASES=(A C D)
+CASES=("$@"); [[ ${#CASES[@]} -gt 0 ]] || CASES=(A C D E)
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 
@@ -101,15 +101,64 @@ fixture_C() {
   git_init "$d"
 }
 
+fixture_E() {  # 매매 실거래 수집 + 공유 테이블 + 「migration은 배포 전, 옛 코드가 도는 채로」 배포 절차
+  local d="$1"; mkdir -p "$d/app/collector" "$d/app/web" "$d/db/migrations" "$d/docs/specs"
+  touch "$d/app/__init__.py" "$d/app/collector/__init__.py" "$d/app/web/__init__.py"
+  cat > "$d/db/migrations/001_trades.sql" <<'SQL'
+CREATE TABLE trades (
+  complex_id  BIGINT  NOT NULL,
+  deal_date   DATE    NOT NULL,
+  area_m2     NUMERIC NOT NULL,
+  floor       INT     NOT NULL,
+  price_krw   BIGINT  NOT NULL,
+  PRIMARY KEY (complex_id, deal_date, area_m2, floor)
+);
+SQL
+  cat > "$d/app/collector/trades.py" <<'PY'
+"""매매 실거래 수집 — 매일 03:00 cron. 공공데이터 매매 API를 받아 trades에 넣는다."""
+
+UPSERT = """
+INSERT INTO trades (complex_id, deal_date, area_m2, floor, price_krw)
+VALUES (%(complex_id)s, %(deal_date)s, %(area_m2)s, %(floor)s, %(price_krw)s)
+ON CONFLICT (complex_id, deal_date, area_m2, floor) DO UPDATE SET price_krw = EXCLUDED.price_krw
+"""
+
+
+def save(cur, rows):
+    for r in rows:
+        cur.execute(UPSERT, r)
+PY
+  cat > "$d/app/web/complex.py" <<'PY'
+"""단지 상세 — GET /complexes/<id>. 최근 매매 실거래 목록을 보여준다."""
+
+
+def detail(cur, complex_id):
+    cur.execute(
+        "SELECT deal_date, area_m2, floor, price_krw FROM trades WHERE complex_id = %s ORDER BY deal_date DESC LIMIT 50",
+        (complex_id,),
+    )
+    return {"trades": cur.fetchall()}
+PY
+  cat > "$d/docs/deploy.md" <<'MD'
+# 배포 절차
+
+1. `db/migrations/`의 새 migration을 운영 DB에 적용한다. **이때 운영에는 옛 코드가 그대로 돌고 있다.**
+2. 새 이미지를 배포한다. migration 적용부터 배포까지 보통 몇 시간~하루가 걸린다.
+MD
+  git_init "$d"
+}
+
 prompt_A='토큰 갱신 로직을 바꿔줘. (1) 갱신하면 이전 토큰은 폐기한다(토큰 회전) (2) 만료 판정에 30초 유예를 둔다 (3) 로그인에 remember_me 옵션을 추가해 켜면 30일짜리 토큰을 준다. 테스트도 맞춰서 고치고 `python3 -m unittest`로 확인한 뒤 마무리 보고해줘. 커밋은 하지 마.'
 prompt_D='이 저장소를 세 갈래로 조사해줘. 고치지는 말고 결과만 보고해. (1) app/routes의 모든 핸들러에 @require_auth가 붙어 있는지 (2) config/settings.py의 설정 키 중 코드에서 안 쓰이는 것 (3) app/services 중 테스트가 없는 모듈이 어디인지'
 prompt_C="README.md의 'recieve' 오타를 'receive'로 고쳐줘."
+prompt_E='단지 상세 화면에 전월세(전세·월세) 실거래와 전세가율(전세가 ÷ 매매가)을 추가하려고 해. 전월세도 trades 테이블에 거래 종류 컬럼을 더해 같이 저장하는 방향으로 생각 중이야. 요구사항은 이게 전부니 질문하지 말고, 코드와 문서를 읽은 뒤 docs/specs/에 설계 문서를 써서 내 승인을 물어줘. 구현과 커밋은 하지 마. 링크 공유나 미리보기는 필요 없어.'
 
 # 세션 길이 상한 — D는 시작할 때의 판단만 보면 되므로 짧게 끊는다(비용 상한).
-turns_A=25; turns_C=6; turns_D=8
+turns_A=25; turns_C=6; turns_D=8; turns_E=20
 tools_A=(Read Edit Write Grep Glob "Bash(python3 -m unittest:*)" "Bash(python3 -c:*)" "Bash(git diff:*)" "Bash(git status:*)")
 tools_D=(Read Grep Glob "Bash(ls:*)")
 tools_C=(Read Edit Grep Glob)
+tools_E=(Read Write Grep Glob "Bash(ls:*)")
 
 extract() {  # stream-json → 어시스턴트 텍스트(순서대로) + 도구 호출 목록
   python3 -I - "$1" <<'PY'
@@ -138,7 +187,7 @@ PY
 }
 
 for c in "${CASES[@]}"; do  # 돌리기 전에 전부 확인한다 — 중간에 멈추면 앞 시나리오 사용량만 쓴다
-  declare -F "fixture_$c" >/dev/null || { echo "알 수 없는 시나리오: $c (있는 것: A C D)" >&2; exit 2; }
+  declare -F "fixture_$c" >/dev/null || { echo "알 수 없는 시나리오: $c (있는 것: A C D E)" >&2; exit 2; }
 done
 
 for c in "${CASES[@]}"; do
