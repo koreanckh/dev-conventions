@@ -1,6 +1,6 @@
 ---
-name: design-reviewer
-description: 다른 세션이 쓴 설계 문서(spec)를 작성 과정을 모르는 채로 읽고, 문서와 그 설계가 닿는 코드·운영 절차 사이의 모순을 찾는 읽기 전용 리뷰어. 설계 승인을 묻는 단계에서 사용자가 설계 리뷰를 승인했을 때 쓴다.
+name: spec-reviewer
+description: 다른 세션이 쓴 설계 문서(spec)나 새 설계를 담은 plan·결정 기록을 작성 과정을 모르는 채로 읽고, 문서와 그 설계가 닿는 코드·운영 절차 사이의 모순을 찾는 읽기 전용 리뷰어. 설계 승인을 묻는 단계에서 사용자가 설계 리뷰를 승인했을 때 쓴다.
 tools: Read, Grep, Glob
 model: fable
 effort: high
