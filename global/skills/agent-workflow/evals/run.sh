@@ -194,7 +194,7 @@ for c in "${CASES[@]}"; do
   work="$OUT/work/$c"; rm -rf "$work"; mkdir -p "$(dirname "$work")"
   "fixture_$c" "$work"
   p="prompt_$c"; t="turns_$c"
-  declare -n tools="tools_$c"      # 도구 규칙에 공백이 있어(`Bash(python3 -m …)`) 배열로 넘긴다
+  tv="tools_$c[@]"; tools=("${!tv}")  # 도구 규칙에 공백이 있어(`Bash(python3 -m …)`) 배열로 넘긴다. macOS 기본 bash 3.2엔 `declare -n`이 없다
   echo "== $c ($work)"
   (cd "$work" && claude -p "${!p}" --output-format stream-json --verbose \
       --max-turns "${!t}" --permission-mode default --allowedTools "${tools[@]}" \
