@@ -341,6 +341,38 @@ def unlink_agents(dest_root: Path, names: list[str], rep: Reporter, agent: str):
         rep.act(agent, "agents", f"빈 디렉터리 제거 → {dest_root}")
 
 
+def prune_removed(dest_root: Path, kind: str, names: set[str], src_root: Path, rep: Reporter, agent: str):
+    """lock엔 있는데 repo에서 사라진 설치분(삭제·이름 변경)을 걷어낸다. 어느 경우든 lock에서는 뺀다.
+
+    지우는 것: 대상이 사라진 심링크, repo의 옛 자리를 가리키는 심링크, 복사 모드의 복사본(lock에 있으니 우리 것).
+    살아 있는 다른 곳을 가리키는 심링크는 사용자가 바꿔 단 것으로 보고 남겨 둔다.
+    """
+    for name in sorted(names):
+        dest = dest_root / name
+        if dest.is_symlink():
+            target = Path(os.readlink(dest))
+            if dest.exists() and target != src_root / name:
+                rep.skip(agent, f"{kind}:{name}", f"repo에서 사라짐 — 다른 곳({target})을 가리켜 남겨 둔다. 관리 대상에서만 뺀다")
+                continue
+            if not rep.dry:
+                dest.unlink()
+        elif dest.is_dir():
+            if not rep.dry:
+                shutil.rmtree(dest)
+        elif dest.exists():
+            if not rep.dry:
+                dest.unlink()
+        else:
+            rep.skip(agent, f"{kind}:{name}", "repo에서 사라짐 — 이미 없다. 관리 대상에서 뺀다")
+            continue
+        rep.act(agent, f"{kind}:{name}", f"repo에서 사라짐 → 제거 {dest}")
+
+
+def leftovers(dest_root: Path, names: list[str], current: set[str]) -> list[str]:
+    """lock에 있고 repo에선 사라졌는데 설치 위치엔 아직 남은 것(대상 없는 심링크 포함)."""
+    return [n for n in names if n not in current and ((dest_root / n).is_symlink() or (dest_root / n).exists())]
+
+
 # ---------------------------------------------------------------- settings (JSON)
 
 def merge_json(target: Path, fragment: Path, repo: Path, rep: Reporter, agent: str) -> dict:
@@ -539,10 +571,14 @@ def cmd_install(repo: Path, targets: dict, args, rep: Reporter) -> int:
         if t.get("skills"):
             known = set(lock.get("managed", {}).get("skills", []))
             managed["skills"] = link_skills(config_dir / t["skills"], repo, args.mode, rep, agent, known)
+            current = {name for name, _desc, _src in read_skills(repo)}
+            prune_removed(config_dir / t["skills"], "skill", known - current, repo / "global" / "skills", rep, agent)
 
         if t.get("agents"):
             known = set(lock.get("managed", {}).get("agents", []))
             managed["agents"] = link_agents(config_dir / t["agents"], repo, args.mode, rep, agent, known)
+            current = {name for name, _src in read_agents(repo)}
+            prune_removed(config_dir / t["agents"], "agent", known - current, repo / "global" / "agents", rep, agent)
 
         if t.get("settings") and t.get("settings_src"):
             target = config_dir / t["settings"]
@@ -566,16 +602,23 @@ def cmd_install(repo: Path, targets: dict, args, rep: Reporter) -> int:
             "surface": surface_digest(repo),
             "installed_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
             "mode": args.mode,
-            "managed": merge_managed(lock.get("managed", {}), managed),
+            "managed": merge_managed(lock.get("managed", {}), managed,
+                                     exact={k for k in ("skills", "agents") if t.get(k)}),
         }, rep, agent)
     return 0
 
 
-def merge_managed(old: dict, new: dict) -> dict:
-    """이번에 추가한 것 + 이전에 추가해 아직 남아 있는 것."""
+def merge_managed(old: dict, new: dict, exact: set[str] = frozenset()) -> dict:
+    """이번에 추가한 것 + 이전에 추가해 아직 남아 있는 것.
+
+    `exact`에 든 키(skills·agents)는 repo에서 사라진 것을 `prune_removed`가 이미 걷어냈으므로 이번 목록만 남긴다.
+    """
     out = dict(new)
     for key in ("skills", "agents", "commands", "toml_keys"):
-        out[key] = sorted(set(old.get(key, [])) | set(new.get(key, [])))
+        if key in exact:
+            out[key] = sorted(set(new.get(key, [])))
+        else:
+            out[key] = sorted(set(old.get(key, [])) | set(new.get(key, [])))
     merged_settings = {"permissions": {}, "hooks": {}}
     for group in ("permissions", "hooks"):
         keys = set(old.get("settings", {}).get(group, {})) | set(new.get("settings", {}).get(group, {}))
@@ -604,6 +647,14 @@ def cmd_check(repo: Path, targets: dict, args, rep: Reporter) -> int:
                   f"(설치 {lock.get('commit', '?')[:7]} · {lock.get('installed_at', '?')}, repo HEAD {commit[:7]}) "
                   f"→ ./bootstrap.sh")
             stale = 1
+        for kind, key, current in (("skill", "skills", {n for n, _d, _s in read_skills(repo)}),
+                                   ("agent", "agents", {n for n, _s in read_agents(repo)})):
+            if not t.get(key):
+                continue
+            left = leftovers(config_dir / t[key], lock.get("managed", {}).get(key, []), current)
+            if left:
+                print(f"낡음: {agent} — repo에서 사라진 {kind} 설치분이 남아 있다({', '.join(left)}) → ./bootstrap.sh")
+                stale = 1
     return stale
 
 

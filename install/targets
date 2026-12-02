@@ -9,6 +9,7 @@
 #   - `always_on`: 대상 파일 안 `<!-- BEGIN dev-conventions -->` … `<!-- END dev-conventions -->` 구역만 교체. 구역 밖은 보존.
 #   - `skills`: `<값>/<name>` → `<repo>/global/skills/<name>` 디렉터리 심링크(`--copy`면 복사).
 #   - `agents`: `<값>/<name>.md` → `<repo>/global/agents/<name>.md` 파일 심링크(`--copy`면 복사). 서브에이전트 정의.
+#   - `skills`·`agents`에서 repo에서 사라진 항목(삭제·이름 변경)은 다음 설치 때 걷어내고 lock에서도 뺀다. 살아 있는 다른 곳을 가리키는 심링크는 남긴다.
 #   - `settings`: 키 단위 병합. 추가한 항목만 lock의 `managed`에 기록하고, 다음 설치 때 그 항목만 갱신·제거한다.
 #   - `pointer_index = yes`: 네이티브 skill 지원이 없는 에이전트. always-on 구역 **끝에** `- <description>: <절대경로>` 목록을 자동 생성한다.
 #   - `legacy_section`: 설치 전에 쓰던 수기 섹션. 관리 구역이 아직 없고 이 섹션이 있으면 **그 섹션을 관리 구역으로 대체**한다(1회 이관).
