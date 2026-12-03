@@ -99,6 +99,35 @@ def surface_digest(repo: Path) -> str:
     return h.hexdigest()
 
 
+def install_digest(repo: Path, t: dict[str, str], mode: str) -> str:
+    """이 에이전트에 설치가 **써 넣는** 것만의 해시. `--check`는 이것으로 재설치가 필요한지 판단한다.
+
+    link 모드에서 skill·에이전트 정의는 심링크라 내용을 고쳐도 이미 반영돼 있다. 그래서 그때는
+    무엇이 어디를 가리키는지만 본다(추가·삭제·이름 변경은 재설치가 필요하다). hook 스크립트는 settings가
+    repo의 절대경로로 가리키므로 mode와 상관없이 넣지 않는다. 복사되는 것(always-on 구역 — pointer_index면
+    skill description 포함 —, settings 조각, command, copy 모드의 skill·에이전트)은 내용까지 본다.
+    """
+    h = hashlib.sha256()
+
+    def feed(label: str, data: bytes):
+        h.update(label.encode() + b"\0" + data + b"\0")
+
+    feed("targets", json.dumps(t, sort_keys=True).encode())
+    if t.get("always_on"):
+        feed("always_on", build_block(repo, t.get("pointer_index", "no") == "yes").encode())
+    if t.get("skills"):
+        for name, _desc, src in read_skills(repo):
+            feed(f"skill:{name}", str(src).encode() if mode == "link" else tree_digest(src).encode())
+    if t.get("agents"):
+        for name, src in read_agents(repo):
+            feed(f"agent:{name}", str(src).encode() if mode == "link" else src.read_bytes())
+    if t.get("settings") and t.get("settings_src"):
+        feed("settings", (repo / t["settings_src"]).read_bytes())
+    if t.get("commands"):
+        feed("commands", (repo / "install" / "apply-conventions.md").read_bytes())
+    return h.hexdigest()
+
+
 def sibling_profiles(raw_config_dir: str, installed: Path, lock_name: str) -> list[tuple[Path, str]]:
     """같은 에이전트의 다른 계정 프로필(예: ~/.claude-personal)을 찾아 돌려준다.
 
@@ -600,6 +629,7 @@ def cmd_install(repo: Path, targets: dict, args, rep: Reporter) -> int:
             "repo": str(repo),
             "commit": commit,
             "surface": surface_digest(repo),
+            "install_digest": install_digest(repo, t, args.mode),
             "installed_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
             "mode": args.mode,
             "managed": merge_managed(lock.get("managed", {}), managed,
@@ -642,7 +672,11 @@ def cmd_check(repo: Path, targets: dict, args, rep: Reporter) -> int:
         lock = read_lock(lock_path(config_dir, t.get("lock", ".dev-conventions.lock")))
         if not lock:
             continue                       # 설치되지 않은 에이전트는 낡음 판정 대상이 아니다
-        if lock.get("surface") != surface:
+        if "install_digest" in lock:
+            outdated = lock["install_digest"] != install_digest(repo, t, lock.get("mode", "link"))
+        else:                              # install_digest가 생기기 전에 쓴 lock — 설치 표면 전체로 판단
+            outdated = lock.get("surface") != surface
+        if outdated:
             print(f"낡음: {agent} — 설치된 규칙이 repo와 다르다 "
                   f"(설치 {lock.get('commit', '?')[:7]} · {lock.get('installed_at', '?')}, repo HEAD {commit[:7]}) "
                   f"→ ./bootstrap.sh")
