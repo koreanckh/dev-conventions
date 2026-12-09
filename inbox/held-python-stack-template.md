@@ -70,7 +70,7 @@
 
 ## 승격 때 같이 고칠 것
 
-- `global/skills/coding-conventions/SKILL.md` — 「스택별 기본값」의 `### Python (스택 config 스냅샷은 아직 없다)` 절(2026-11-09 생김)을 `### Python / uv → project/stacks/python/`로 바꾼다. 그 절의 함정 줄은 그대로 둔다. 공통 규칙의 `pre-commit 훅 — husky + lint-staged`를 node 한정으로 적고 Python 쪽(검사 진입점 `scripts/check`, 훅 도입 여부)을 정하거나 「알려진 불일치」에 남긴다. `package-manager` 설명에 Python은 uv.
+- `global/skills/coding-conventions/stacks/python.md`(2026-12-09에 본문 「스택별 기본값」 절에서 보조 파일로 분리) — 제목 `# Python (스택 config 스냅샷은 아직 없다)`를 `# Python / uv → project/stacks/python/`로 바꾼다. 그 파일의 함정 줄은 그대로 둔다. 본문 `SKILL.md` 공통 규칙의 `pre-commit 훅 — husky + lint-staged`를 node 한정으로 적고 Python 쪽(검사 진입점 `scripts/check`, 훅 도입 여부)을 정하거나 「알려진 불일치」에 남긴다. `package-manager` 설명에 Python은 uv.
 - 같은 문서 description에 키워드 추가(예: "…lint·포맷·tsconfig·uv/lock·커밋 규칙 등 스택 기본값을 정할 때").
 - `project/AGENTS.template.md` — `stack`·`package-manager` 예시 값에 `python`·`uv`.
 - `README.md` 규칙 목록 표의 코딩 컨벤션 행.

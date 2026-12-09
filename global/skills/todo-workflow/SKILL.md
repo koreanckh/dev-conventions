@@ -16,7 +16,7 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
 - **번호 = GitHub 이슈 번호**(`todo-numbering: issue`, 기본값). 직접 배정하지 않는다. 이슈를 먼저 만들어 GitHub가 준 번호를 3자리 zero-pad해서 쓴다(이슈 `#7` → `#007`). 이슈 번호는 PR과 시퀀스를 공유하므로 **미리 예측하지 않는다** — `todo` 디렉터리의 마지막 번호 +1로 찍으면 경쟁 상태로 어긋난다.
 - 번호는 파일명(`007-<주제>.md`), 문서 제목(`# TODO #007: <제목>`), GitHub 이슈 제목(`[ #007 ] <제목>`)에 동일하게 기록한다. zero-pad는 파일 정렬용이고, 1000번을 넘으면 자릿수는 자연스럽게 늘어난다(`1004-<주제>.md`).
 - 번호는 듬성듬성해진다(PR이 사이 번호를 가져간다). 연속이 아닌 게 정상이며 빈 번호를 메우지 않는다. 완료 항목의 번호도 재사용하지 않는다(GitHub가 보장).
-- **`todo-numbering: local`은 기존 저장소의 잔존 예외다.** 그 저장소는 to-do 번호를 자체 배정하고 이슈 번호와 다르며, 이유가 `decisions`에 있다. 두 번호를 md의 `이슈:` 줄로 잇고, 어느 쪽 번호를 말하는지 항상 밝힌다. **신규 저장소에는 `local`을 쓰지 않는다** — 한 항목에 번호가 둘이면 대화에서 어느 번호인지 매번 되묻게 된다(2026-09-19 확정). 번호 잡는 법은 아래 "`todo-numbering: local`일 때 번호 잡기".
+- **`todo-numbering: local`은 기존 저장소의 잔존 예외다.** 그 저장소는 to-do 번호를 자체 배정하고 이슈 번호와 다르며, 이유가 `decisions`에 있다. 두 번호를 md의 `이슈:` 줄로 잇고, 어느 쪽 번호를 말하는지 항상 밝힌다. **신규 저장소에는 `local`을 쓰지 않는다** — 한 항목에 번호가 둘이면 대화에서 어느 번호인지 매번 되묻게 된다(2026-09-19 확정). 번호 잡는 법은 [local-numbering.md](local-numbering.md).
 - **2026-08-19 이전에 만든 항목은 번호가 이슈 번호와 어긋날 수 있다.** 소급해서 다시 번호를 매기지 않는다(파일명·이슈 본문·상호 링크가 전부 깨진다). 기존 항목은 그대로 두고 신규 항목부터 일치시킨다.
 - **사용자에게 보고할 때 번호만 쓰지 않는다.** to-do를 언급하는 답변은 맨 위에 `#007 : <제목>` 한 줄을 먼저 적고 본문으로 들어간다. 번호만 적힌 보고는 받는 사람이 파일이나 이슈를 열어야 무슨 일인지 안다. 여러 건이면 한 줄씩 나열한다.
 - **md 상태 갱신은 `docs-branch`에 직접 커밋하고, 작업 브랜치에서는 `todo` 디렉터리를 건드리지 않는다** — Issue·Project는 이미 브랜치 밖에 있어 md만 병합을 기다리면 세 곳이 어긋난다 → [작업 인계](../handoff/SKILL.md).
@@ -55,7 +55,7 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
 1. **초안 작성** — `docs/to-do/draft-<주제>.md`에 템플릿대로 내용을 채운다. 번호 자리(`#000`)와 `이슈:` 줄은 비워둔다.
 2. **이슈 생성 → 번호 획득 → Project에 넣기** — 제목엔 아직 번호를 넣지 않는다(번호를 모르는 상태다). `--project`는 쓰지 않고 만든 뒤 `item-add`로 넣는다(→ 아래 "매 작업에서 에이전트가 확인할 것").
    ```sh
-   # Project 권한이 없으면 사람에게 먼저 받게 한다 → 아래 "Project 권한 받기"
+   # Project 권한이 없으면 사람에게 먼저 받게 한다 → github-setup.md
    URL=$(gh issue create --repo <owner/repo> \
      --title "<제목>" \
      --body-file docs/to-do/draft-<주제>.md \
@@ -80,25 +80,7 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
      | gh issue edit "$N" --repo <owner/repo> --body-file -
    ```
 
-### `todo-numbering: local`일 때 번호 잡기
-
-저장소가 번호를 매기므로 위 2~4번의 「GitHub가 준 번호」 자리를 아래로 바꾼다. 번호는 **원격 `docs-branch`에 push돼야 확정**된다. 로컬 `docs-branch`의 마지막 번호 +1로 잡고 커밋만 해 두면 그사이 다른 세션이 원격에 같은 번호를 올린다(nowhere, 2026-12-02 — 겹친 번호가 PR 직전에야 드러나 13곳을 고쳤다).
-
-1. **잡기 직전에 fetch하고, 원격과 로컬 양쪽 최대값 +1을 쓴다.** 로컬만 보면 먼저 push된 번호를, 원격만 보면 아직 push 안 된 로컬 번호를 놓친다. `done/`까지 본다(번호는 재사용하지 않는다).
-   ```sh
-   git fetch origin                              # main = docs-branch
-   MAX=$(for ref in origin/main main; do git ls-tree -r --name-only "$ref" -- docs/to-do/; done \
-     | sed -n 's#.*/\([0-9][0-9]*\)-[^/]*\.md$#\1#p' | sort -n | tail -1)
-   NNN=$(printf '%03d' $((10#${MAX:-0} + 1)))   # 10#: 008·009를 8진수로 읽지 않게
-   ```
-2. **to-do 커밋을 바로 `docs-branch`에 push한다.** 그 전엔 번호를 브랜치명·코드 주석·이슈 제목에 싣지 않는다 — 퍼진 뒤에 겹치면 고칠 곳만 는다.
-3. **push가 거절되면 `pull --rebase` 뒤 번호 중복을 직접 본다.** 파일명이 달라(`167-a.md`·`167-b.md`) rebase는 충돌 없이 끝난다. 겹치면 **나중에 push하는 쪽이 번호를 바꾼다.**
-   ```sh
-   git ls-tree -r --name-only HEAD -- docs/to-do/ \
-     | sed -n 's#.*/\([0-9][0-9]*\)-[^/]*\.md$#\1#p' | sort | uniq -d   # 출력이 있으면 겹친 번호
-   ```
-
-여러 세션이 같은 clone을 쓰면 그 체크아웃에서 커밋·rebase하지 않는다 → [작업 인계](../handoff/SKILL.md)의 "`docs-branch` 문서를 어디서 고치나"(세션 전용 워크트리). 위 명령은 그 워크트리에서도 그대로 돈다(`main`은 공용 clone의 로컬 브랜치를 가리킨다).
+**`todo-numbering: local`이면 번호를 잡기 전에 [local-numbering.md](local-numbering.md)를 연다** — 위 2~4번의 「GitHub가 준 번호」 자리가 바뀐다.
 
 ## 상태 전환 (항상 md → Issue → Project 순서)
 
@@ -113,41 +95,7 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
 
 ## GitHub Project 연결과 Status
 
-### 라벨 세트 1회 생성
-
-`<owner/repo>`(= `issues` 파라미터)만 바꿔 붙여넣는다.
-
-```sh
-REPO=<owner/repo>
-gh label create "status:대기"   --repo "$REPO" --color BFBFBF --description "대기 (다음에 진행)"
-gh label create "status:진행"   --repo "$REPO" --color 1D76DB --description "진행 중"
-gh label create "status:완료"   --repo "$REPO" --color 0E8A16 --description "완료"
-gh label create "priority:상"   --repo "$REPO" --color D93F0B --description "우선순위 상"
-gh label create "priority:중"   --repo "$REPO" --color FBCA04 --description "우선순위 중"
-gh label create "priority:하"   --repo "$REPO" --color C2E0C6 --description "우선순위 하"
-```
-
-### Project 권한 받기 — 사람이 일반 터미널에서 한다
-
-대화창 `!`로는 안 된다(비대화형이라 `--hostname required when not running interactively`로 끝난다). 에이전트는 아래를 사람에게 안내한다.
-
-1. `gh auth refresh -h github.com -s project`
-2. `Press Enter to open ...`에서 **Enter를 누른다.** 누르지 않고 브라우저를 따로 열어 승인하면 gh가 승인 결과를 받으러 가지 않아 권한이 그대로다.
-3. 브라우저에서 코드를 넣고 승인 → 터미널에 `✓ Authentication complete.`가 떠야 끝이다.
-4. 확인: `gh api -i user`의 `X-Oauth-Scopes`에 `project`가 있다.
-
-설정 화면의 fine-grained PAT에선 개인 계정 Projects 권한을 고를 수 없지만, gh는 OAuth 토큰(`gho_`)이라 무관하다 — 「gh로는 Projects를 못 다룬다」는 오해의 출처다(dub, 2026-10-19).
-
-### Project 1회 셋업
-
-`gh`가 Project를 못 읽으면 먼저 위 "Project 권한 받기" → `gh project list --owner <project-owner>`로 확인.
-
-1. Project의 `Workflows` → `Auto-add to project`에서 대상 repository를 선택하고 필터를 `is:issue`로 설정한 뒤 켠다. repo의 일부 Issue만 TODO라면 전용 라벨을 만들고 `is:issue label:<전용라벨>`처럼 좁힌다.
-2. 기본 workflow에서 `Item added to project → Todo`, `Item closed → Done`, `Item reopened → Todo`를 켠다.
-3. Auto-add를 켜기 전에 있던 Issue는 자동 소급되지 않으므로 한 번 직접 넣는다:
-   ```sh
-   gh issue edit <N...> --repo <owner/repo> --add-project "<Project title>"
-   ```
+라벨이 없거나 Project를 처음 연결할 때, `gh`가 Project 권한 오류(`not found`·`Resource not accessible`)를 내면 [github-setup.md](github-setup.md)를 연다 — 라벨 세트·권한 받기·Project 1회 셋업이 있다.
 
 ### 매 작업에서 에이전트가 확인할 것
 
@@ -167,7 +115,7 @@ gh label create "priority:하"   --repo "$REPO" --color C2E0C6 --description "�
 ## 주의
 
 - **이슈를 못 만들면 번호도 없다.** `gh`가 실패하거나 오프라인이면 `draft-<주제>.md`로 남기고, 번호를 임의로 찍지 않는다. 이 상태로 손을 떼야 하면 draft 경로와 미발행 사실을 보고한다(브랜치 작업이면 handoff의 `다음 한 수`에).
-- `gh project` 또는 `--project`가 `not found`, `Resource not accessible`로 실패하면 프로젝트가 없다고 단정하지 말고, 사람에게 "Project 권한 받기"를 요청한 뒤 재시도한다. 에이전트가 대화창에서 대신 실행하지 않는다.
+- `gh project` 또는 `--project`가 `not found`, `Resource not accessible`로 실패하면 프로젝트가 없다고 단정하지 말고, 사람에게 권한 받기([github-setup.md](github-setup.md))를 요청한 뒤 재시도한다. 에이전트가 대화창에서 대신 실행하지 않는다.
 - gh 토큰이 **Issues/Projects 전용 fine-grained PAT**면 코드(Contents) API는 접근 불가하다. 코드 변경은 기존 SSH/git 경로로만.
 - Project 권한이나 UI 설정 때문에 세 곳을 모두 갱신하지 못했으면 정확한 실패 명령/대상을 보고하고 동기화 완료라고 말하지 않는다.
 

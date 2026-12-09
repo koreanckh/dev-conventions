@@ -39,6 +39,7 @@
 global/                    ── 환경에 설치되는 것 ──
   always-on.md             항상 로드. 15줄 예산
   skills/<name>/SKILL.md   규칙 본문(frontmatter의 description이 트리거)
+  skills/<name>/*.md       조건부 보조 파일(스택별 값·일부 저장소 전용 절차 — 본문이 언제 열지 정한다)
   skills/SKILL.template.md 새 skill 골격 (이 repo 안에서만)
   agents/<name>.md         서브에이전트 정의 (설치 시 ~/.claude/agents/에 심링크)
   enforcement/
@@ -106,7 +107,7 @@ AGENTS.md                  이 repo 작업 지침 (CLAUDE.md·GEMINI.md는 얇�
 `AGENTS.md`의 "새 규칙 추가하기" 체크리스트를 따른다. 요약:
 
 1. 어느 층인지 판정(enforcement / always-on / skill).
-2. `global/skills/SKILL.template.md`를 복사해 채운다(자기완결형: 원칙 + 값 + 주의 + 필요한 파라미터).
+2. `global/skills/SKILL.template.md`를 복사해 채운다(skill 폴더 안에서 자기완결형: 원칙 + 값 + 주의 + 필요한 파라미터. 특정 조건에서만 필요한 절은 같은 폴더 보조 파일로).
 3. 값이 있으면 실파일로(`project/stacks/<이름>/` 또는 `global/enforcement/`) + 폴더 README(출처·기준 버전).
 4. 새 파라미터를 쓰면 `project/AGENTS.template.md`를 같은 커밋에서 고친다.
 5. 위 "규칙 목록" 표에 한 줄 추가.

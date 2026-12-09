@@ -6,7 +6,7 @@ description: <언제 이 문서를 열어야 하는가 — 상황 트리거로 �
 <!--
 이 파일은 새 전역 규칙(skill)의 골격이다. `global/skills/<이름>/SKILL.md`로 복사해 채운다.
 - `description`은 목차가 아니라 **트리거**다. 에이전트가 이 한 줄만 보고 "지금 열어야 하나"를 판단한다.
-- 원칙: (1) 자기완결형 — 원칙 + 값 + 주의가 이 한 파일 안에. (2) 실제 config 값은 산문 말고 `project/stacks/<stack>/`·`global/enforcement/` 실파일로.
+- 원칙: (1) 자기완결형 — 원칙 + 값 + 주의가 이 skill 폴더 안에. 특정 조건에서만 필요한 절(스택별 값·일부 저장소 전용 절차·1회 셋업)은 같은 폴더 보조 파일(`<주제>.md`)로 빼고, 본문엔 「<조건>이면 `<주제>.md`를 연다」 한 줄만 남긴다. (2) 실제 config 값은 산문 말고 `project/stacks/<stack>/`·`global/enforcement/` 실파일로.
   (3) 프로젝트마다 달라지는 값은 본문에 박지 말고 **파라미터 이름으로 참조**하고 맨 아래 "필요한 프로젝트 파라미터"에 모은다.
 - 매 작업에 적용되고 잊으면 안 지켜지는 규칙은 skill이 아니라 `global/always-on.md`로, 어기면 사고인 규칙은 `global/enforcement/`로 올린다(→ 설계 §4 Q2).
 - 채울 때 이 주석 블록은 지우고, 섹션 순서는 유지한다. 문체 레퍼런스: `global/skills/todo-workflow/SKILL.md`, `global/skills/coding-conventions/SKILL.md`.

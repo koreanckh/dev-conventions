@@ -75,51 +75,17 @@ description: 코드를 쓰거나(로그 레벨·테스트 격리 포함) lint·�
 
 ## 스택별 기본값 (`stack` 파라미터에 해당하는 `project/stacks/<stack>/`)
 
-실제 config는 산문이 아니라 **파일**로 둔다. 아래는 "무엇을/왜"만 요약하고, 값은 링크한 템플릿 파일이 정본이다.
+실제 config는 산문이 아니라 **파일**로 둔다. 스택별 요약과 함정은 이 폴더의 `stacks/<스택>.md`에 있고, 값은 거기서 링크한 템플릿 파일이 정본이다.
 > 출처·기준 날짜·버전은 각 `project/stacks/<stack>/README.md`에 기록한다. 복사 후 설치된 버전에 맞춰 조정하고 `pnpm lint`/`pnpm build`로 한 번 확인한다.
 
-### TypeScript / NestJS (백엔드) → `project/stacks/nestjs/`
-- Nest 공식 `typescript-starter` 기준 Node 22.x / TS 5.7.x / `module: nodenext`(`moduleResolution: nodenext`) / `target: ES2023` / `isolatedModules` / 데코레이터 메타데이터 on. 범용 경로 alias는 미지정. NestJS 11.
-- tsconfig strict 포인트: `strictNullChecks`·`noImplicitAny`·`forceConsistentCasingInFileNames` on. (`strictBindCallApply`·`noFallthroughCasesInSwitch`는 off.)
-- ESLint(flat): `eslint.recommended` + `tseslint.recommendedTypeChecked`(`projectService: true`) + `prettier/recommended`. `no-explicit-any`·`no-unsafe-enum-comparison`·`require-await` off, `no-floating-promises`·`no-unsafe-*` warn, `no-unused-vars` error(`^_` 무시), `prettier/prettier` error.
-- Prettier: 4-space(백엔드 공통 규칙 — 위 "들여쓰기" 참조), `singleQuote`, `trailingComma: all`, `printWidth: 200`.
-- 모듈 분기: 기본은 공식 스타터처럼 `nodenext`. 순수 ESM 프로젝트만 `package.json`의 `"type": "module"`과 import/라이브러리 호환성을 함께 검토한다. 전체 `strict: true`와 경로 alias도 프로젝트 단위로 결정한다.
-- 폴더 구조: 기능별 모듈 `src/<feature>/`에 `.controller.ts`/`.service.ts`/`.module.ts` + `dto/`. 테스트 `.service.spec.ts`/`.unit.spec.ts`.
-- 크로스커팅·인프라는 서비스(기능) 모듈과 분리해 `src/common/`에 묶는다: `config/`·`db/`·`storage/`·`interceptors/`·`filters/`·`guards/`·`decorators/`·`errors/`. `AppModule`의 import도 `[공통/인프라]`와 `[서비스]`로 그룹을 구분한다.
-- 모듈 간 결합은 직접 import보다 이벤트버스 선호(`@EventHandler(EventName)`).
-- 응답 envelope 통일(`TransformInterceptor`), 전역 `ValidationPipe(whitelist)`, 전역 `HttpExceptionFilter`, 에러 코드 enum 일원화, 인증 가드 전역 + `@Public()` 예외. 이 전역들은 `main.ts`에서 수동 등록하지 말고 **`@Global CommonModule`에서 `APP_PIPE`/`APP_INTERCEPTOR`/`APP_FILTER`/`APP_GUARD` provider로 등록**한다. CommonModule은 인프라 모듈(DB·Storage)을 import/export하는 단일 진입점 역할을 한다.
-- 명령어: `pnpm build`(nest build), `pnpm lint`(`eslint --fix`), `pnpm format`, `pnpm test`(jest). DB(Drizzle): `schema.ts 수정 → db:generate → db:migrate`.
-- 큰 JSON 본문을 받는 서버(로컬 우선 앱의 동기화 서버 등)는 본문 한도를 명시한다(`app.useBodyParser('json', { limit: … })`) — Express 기본값 100KB에서 오프라인에 쌓인 기록의 첫 push가 413으로 막힌다. 작은 본문만 쓰는 단위 테스트로는 못 잡으니 「큰 첫 push」 테스트를 둔다(sonmat-lab, 2026-11-03).
+**`stack` 값에 든 스택마다, 그 스택 코드를 쓰거나 config를 정하기 전에 해당 파일을 연다.** 스택이 여럿이면 각각 연다. 목록에 없는 스택(fastify·Godot 등)은 공통 규칙만 따른다.
 
-### React / Vite (프론트 앱) → `project/stacks/vite-react/`
-- React 19 / Vite 5 / TS ~5.6. `target: ES2020` / `module: ESNext` / `moduleResolution: Bundler` / `jsx: react-jsx`. project references(`tsconfig.app.json`/`tsconfig.node.json`).
-- strict 세트: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedSideEffectImports`.
-- 경로 alias `@/*` → `./src/*` (tsconfig + `vite.config` + `components.json` 일치).
-- ESLint(flat): `js.recommended` + `tseslint.recommended` + `react-hooks` + `react-refresh`(`only-export-components: warn`, `allowConstantExport: true`).
-- 네이밍/구조: 컴포넌트 파일 **PascalCase.tsx**. 공유 `components/shared/`, UI 프리미티브 `components/ui/`. 스토어 `<name>.store.ts`, API `api/<resource>.ts` + 공유 `api/client.ts`.
-- 서버 상태 TanStack Query, `queryKey` = `['리소스명', '필터/액션']`. 폼 `react-hook-form` + `zod`.
-- API 응답 `{ success: boolean, data: T }`. axios interceptor로 토큰 주입 + 401 처리.
-- 명령어: `pnpm build`(`tsc -b && vite build`), `pnpm lint`(`eslint .`), `pnpm dev`.
-
-### Next.js (공개 사이트) → `project/stacks/next/`
-- Next 16 / React 19 / TS 5.x. `target: ES2017` / `module: esnext` / `moduleResolution: bundler` / `jsx: react-jsx` / `strict` / `noEmit` / `isolatedModules` / next plugin. alias `@/*`.
-- ESLint(flat `eslint.config.mjs`): `eslint-config-next/core-web-vitals` + `/typescript`. ignore: `.next/**`, `out/**`, `build/**`, `next-env.d.ts`.
-- **주의:** Next.js는 버전마다 스캐폴딩이 크게 바뀐다(이 스냅샷은 Next 16 · flat config 기준) → 코드 전에 설치된 버전 문서/deprecation 확인. 가능하면 `create-next-app` 산출물에 이 값들을 병합.
-
-### Flutter (스택 config 스냅샷은 아직 없다)
-- drift를 쓰는 위젯 테스트는 기본 설정이면 끝나지 않는다 — drift 스트림이 닫힐 때 쓰는 타이머가 위젯 테스트의 가짜 시계에서 돌지 않아 `flutter test`가 멈춘다. 테스트 DB를 여는 공용 도우미에 기본값으로 둔다(sonmat-lab, Flutter 3.47.9, 2026-11-03):
-  - `DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true)`로 열고, 끝에 위젯을 내린 뒤 `tester.runAsync(db.close)`.
-  - 스트림이 살아 있을 때 `runAsync` 하나에 DB 쓰기는 한 번만(여러 행은 `batch`). 두 번이면 첫 쓰기로 깨어난 화면 쪽 조회가 잠금을 쥔 채 가짜 시계를 기다려 교착한다.
-
-### Python (스택 config 스냅샷은 아직 없다)
-uv·ruff·mypy 기본값은 dev-conventions `inbox/held-python-stack-template.md`에 보류 후보로 있다. 승격되면 이 절이 `project/stacks/python/`을 가리킨다. 아래는 언어·라이브러리 함정이다(전부 dub에서 밟았다).
-- 시각·샘플·프레임 경계 변환에 `round()`를 쓰지 않는다 — Python `round()`는 짝수 쪽으로 반올림해서(45ms → 4, 55ms → 6 프레임) 같은 길이 구간의 프레임 수가 달라진다. 정수 half-up(`(x + d // 2) // d`)으로 쓰고, 정확히 절반인 경계값 테스트를 하나 둔다(2026-10-18, 같은 저장소에서 두 번째).
-- pytest에서 마커로 테스트를 고를 때는 `item.get_closest_marker("<이름>") is not None`을 쓴다. `item.keywords`엔 노드·디렉터리·클래스 이름이 섞여 있어서, 마커 이름과 같은 디렉터리(`llm/`)가 생기는 순간 그 아래 테스트가 마커 없이도 걸려 조용히 전부 건너뛰어졌다(2026-10-19).
-- pydantic 필드 이름이 `BaseModel`의 속성(`model_*`, `register`, `copy`, `json`, `dict` 등)과 겹치면 경고만 나고 그 필드의 기본값이 부모의 메서드로 바뀐다. pytest `filterwarnings = ["error::UserWarning:pydantic.*"]`로 그 경고를 오류로 올리거나, 필드 이름을 정할 때 겹치는지 본다(2026-10-19).
-- torch 모델의 dtype·장치를 일괄로 바꾸는 코드는 `named_buffers(remove_duplicate=False)`나 모듈마다 `_buffers`를 돈다. 기본 `named_buffers()`는 여러 모듈이 공유하는 텐서를 한 번만 돌려줘서 나머지 모듈엔 옛 dtype이 남는다(MPS에 float64가 남아 `model.to("mps")` 실패, 2026-10-19). 더 나은 길은 텐서를 만드는 원천에서 dtype을 정하는 것이고, 바꾼 뒤엔 「모델 텐서의 dtype 집합」을 확인하는 테스트를 둔다(가중치 없이 모델만 만들어 검사할 수 있다).
-
-### 무빌드 프로젝트 (예: Chrome Extension MV3)
-- lint/format/husky 없이 소스 직접 로드도 허용. 대신 환경 전환은 스크립트로(`config.<env>.js` 복사 등), 하드코딩 편집 금지.
+- NestJS(백엔드) → [stacks/nestjs.md](stacks/nestjs.md)
+- React / Vite(프론트 앱) → [stacks/vite-react.md](stacks/vite-react.md)
+- Next.js(공개 사이트) → [stacks/next.md](stacks/next.md)
+- Flutter → [stacks/flutter.md](stacks/flutter.md)
+- Python → [stacks/python.md](stacks/python.md)
+- 무빌드(Chrome Extension MV3 등) → [stacks/no-build.md](stacks/no-build.md)
 
 ## 알려진 불일치 (정리하면 좋은 것)
 - Prettier 설정 파일은 백엔드(api)에만 있음. 프론트(app/web)는 ESLint에만 의존 → repo 간 포맷 규칙 미통일.
@@ -129,7 +95,7 @@ uv·ruff·mypy 기본값은 dev-conventions `inbox/held-python-stack-template.md
 ## 필요한 프로젝트 파라미터
 
 - `package-manager` — 커맨드·lockfile·`packageManager` 필드가 전부 이 값에서 나온다. node 프로젝트의 기본 제안값은 pnpm이다.
-- `stack` — 어느 `project/stacks/<stack>/` config로 시작했는지. 위 "스택별 기본값"에서 읽을 줄을 고르는 값이다.
+- `stack` — 어느 `project/stacks/<stack>/` config로 시작했는지. 위 "스택별 기본값"에서 열 파일을 고르는 값이다.
 - `commit-types` — 이 저장소에서 쓰는 Conventional Commits type 목록. `wip`이 없으면 세션 중단 커밋도 정식 type으로 쓴다.
 - `generated` — 직접 수정하지 않는 자동 생성물 목록.
 - `verify` / `verify-quick` — 검증 게이트에서 실제로 실행하는 명령.

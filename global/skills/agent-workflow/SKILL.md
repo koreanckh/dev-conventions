@@ -68,12 +68,12 @@ AI 에이전트가 이 repo/프로젝트에서 **어떻게 일하는가**에 대
 - **작고 원자적인 todo** (한 브랜치·한 병합으로 끝): todo 하나 = 워크트리 하나. 브랜치 `todo/NNN-<slug>`.
 - **에픽 todo** (도구·화면 여러 개를 며칠·여러 세션에 걸쳐 담는 우산): 에픽은 우산으로만 두고, 워크트리는 그 밑의 **plan(또는 자식 todo) 단위**로 만든다. 한 에픽이 워크트리 여러 개로 갈라지는 게 정상이다(병렬 세션 격리).
 - **사소·기계적 작업:** 워크트리 없이 처리한다.
-- **여러 세션이 같은 clone을 쓰면 그 clone에서 브랜치를 바꾸지 않는다.** `git switch -c`는 그 clone을 쓰는 모든 세션의 HEAD를 함께 옮긴다. 사소한 작업이라도 브랜치가 필요하면 워크트리에서 하고, 공용 clone은 `docs-branch`에 둔다(ness, 2026-11-19). 그 clone에서 문서를 커밋하는 쪽의 방어는 → [작업 인계](../handoff/SKILL.md)의 "`docs-branch` 문서를 어디서 고치나".
+- **여러 세션이 같은 clone을 쓰면 그 clone에서 브랜치를 바꾸지 않는다.** `git switch -c`는 그 clone을 쓰는 모든 세션의 HEAD를 함께 옮긴다. 사소한 작업이라도 브랜치가 필요하면 워크트리에서 하고, 공용 clone은 `docs-branch`에 둔다(ness, 2026-11-19). 그 clone에서 문서를 커밋하는 쪽의 방어는 → [작업 인계](../handoff/docs-branch-edit.md)의 "`docs-branch` 문서를 어디서 고치나".
 - **작업 브랜치는 원격 기준에서 딴다.** `git fetch` 뒤 `git worktree add --no-track -b <branch> <경로> origin/<base>`. 로컬 `docs-branch`엔 push 안 됐거나 원격과 갈라진 커밋이 있을 수 있어, 거기서 따면 그 커밋이 PR에 따라간다(nowhere, 2026-12-02). `--no-track`은 새 브랜치가 `origin/<base>`를 upstream으로 잡지 않게 한다 — 첫 push는 `git push -u origin <branch>`.
 - **브랜치명엔 항상 todo 번호를 실어** 추적성을 유지한다(`todo/NNN-<slug>`, 또는 기능 기반 이름을 쓰더라도 번호를 포함). `NNN`은 GitHub 이슈 번호와 같은 값이므로 브랜치·to-do·이슈가 한 번호로 묶인다 → [TODO 관리](../todo-workflow/SKILL.md)의 번호 규칙.
 - **수명:** 워크트리는 todo가 `진행`으로 바뀔 때 만들고 병합 즉시 제거한다. `대기` 항목엔 만들지 않는다(워크트리 개수 폭발 방지).
 - **로컬에서 병합했으면 push 전에 병합 결과로 `verify`를 다시 돌린다** — 워크트리에서 통과한 검사가 병합 결과에선 깨졌다(doume, 2026-12-03).
-- **문서는 워크트리를 따라가지 않는다** — handoff·to-do 상태·결정 기록은 `docs-branch`에 직접 커밋한다(always-on). 어느 체크아웃에서 고치나는 → [작업 인계](../handoff/SKILL.md)의 "`docs-branch` 문서를 어디서 고치나".
+- **문서는 워크트리를 따라가지 않는다** — handoff·to-do 상태·결정 기록은 `docs-branch`에 직접 커밋한다(always-on). 어느 체크아웃에서 고치나는 → [작업 인계](../handoff/docs-branch-edit.md)의 "`docs-branch` 문서를 어디서 고치나".
 - **인계:** 워크트리/브랜치가 한 세션 안에 끝나지 않으면(다음 세션·다른 에이전트·다른 PC로 넘어가면) 같은 단위로 handoff 문서를 남긴다 → [작업 인계](../handoff/SKILL.md).
 - 병합 대상·완료 기준은 프로젝트마다 다르다 → [TODO 관리](../todo-workflow/SKILL.md)의 "완료 기준" 참고.
 

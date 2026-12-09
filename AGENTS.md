@@ -7,7 +7,7 @@
 ## 공통 규칙
 
 - 커밋: Conventional Commits(`type(scope): 설명`, scope는 `skills`/`enforcement`/`project`/`install`/`readme` 등).
-- 규칙 문서(skill)는 **자기완결형**으로 유지한다(원칙 + 값 + 주의 한 문서에).
+- 규칙 문서(skill)는 **skill 폴더 안에서 자기완결형**으로 유지한다(원칙 + 값 + 주의가 그 폴더 안에, 다른 skill로 쪼개지 않는다). 늘 필요한 것은 `SKILL.md`에 두고, **특정 조건에서만 필요한 절**(스택별 값·일부 저장소 전용 절차·1회 셋업)은 같은 폴더의 보조 파일로 빼서 `SKILL.md`에 「언제 어느 파일을 연다」 한 줄을 남긴다. 자주 열리는 skill은 본문 전체가 매번 컨텍스트를 쓰기 때문이다(2026-12-09).
 - 설정 값은 산문으로 풀어쓰지 말고 `project/stacks/<stack>/`·`global/enforcement/`의 **실제 파일**로 둔다. 문서에는 "왜"만.
 - **프로젝트마다 달라지는 값은 규칙 본문에 적지 않는다.** 파라미터 이름으로 참조하고, 그 목록은 각 skill 맨 아래 "필요한 프로젝트 파라미터"와 `project/AGENTS.template.md`에 둔다. 키를 추가·변경하면 **같은 커밋에서** 양쪽을 고친다 — 키 이름이 전역과 프로젝트의 계약이다.
 - 규칙을 추가/수정하면 `README.md`의 "규칙 목록" 표도 함께 갱신한다.
@@ -21,6 +21,7 @@
 global/        환경(전역)에 설치되는 것. 강제력 3층
   always-on.md          항상 로드되는 소수 규칙. 15줄 예산
   skills/<name>/SKILL.md  규칙 본문. `description`이 "언제 읽어라" 트리거
+  skills/<name>/*.md      조건부 보조 파일. `SKILL.md`가 언제 열지 정한다
   skills/SKILL.template.md  새 skill 골격 (이 repo 안에서만 씀)
   agents/<name>.md      서브에이전트 정의. 언제 부를지는 skill이 정한다
   enforcement/<agent>/  권한·hook 실파일. 모델이 우회 못 하는 층
