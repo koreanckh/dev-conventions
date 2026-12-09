@@ -31,6 +31,7 @@
 - 원안의 description 후보는 둘 자리가 없다 — coding-conventions는 skill 하나에 description 하나다. 기존 description에 키워드만 더한다.
 - **2026-10-17 추가:** 승격안 2번의 N을 고르는 기준이 별도 후보 `2026-10-17-pin-to-installable-version.md`로 올라와 있다(처리되면 `inbox/processed/<날짜>/`로 옮겨진다). 승격안은 그대로 올리는 본문이라 기준을 거기 적지 않는다. 그 후보가 coding-conventions에 승격되면 2번에 그 위치를 가리키는 참조만 단다.
 - **2026-11-09 추가:** 그 후보가 승격돼(`inbox/processed/2026-11-09/`) 2번에 참조를 달았다. 같은 날 dub의 Python 함정 4건(round·pytest 마커·pydantic 필드 이름·torch 공유 버퍼)이 coding-conventions 「### Python (스택 config 스냅샷은 아직 없다)」 절로 먼저 올라갔고, `PYTHONUNBUFFERED`는 `long-running-jobs` skill로 갔다. dub (a2)의 torch CUDA 인덱스 고정은 config라 아래 「후속」에 재료로만 붙였다.
+- **2026-12-09 추가:** doume(ruff 0.16.4)에서 ruff 캐시가 낡은 통과를 돌려줬다(`inbox/processed/2026-12-09/`). 설정값이라 skill에는 올리지 않고 여기에만 남긴다. 승격할 때 검증 스크립트의 `ruff check`에 `--no-cache`를 넣는다. doume `scripts/check`는 이미 그렇게 돌린다.
 
 ## 승격안
 
