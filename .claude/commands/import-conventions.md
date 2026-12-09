@@ -17,6 +17,7 @@ description: inbox/의 원자료를 분석해 이 repo 규칙 문서로 정규�
    - 값이 충돌하면(예: 들여쓰기 2 vs 4) 임의로 덮지 말고 "주의 / 알려진 불일치"에 남기거나 사용자에게 확인.
    - 새 주제면 → `cp global/skills/SKILL.template.md global/skills/<이름>/SKILL.md`로 신규 생성.
    - always-on 후보면 `global/always-on.md`의 15줄 예산 안인지 먼저 따진다. 넘으면 skill로 내린다.
+   - skill에 넣을 땐 **그 skill이 얼마나 자주 열리나**를 따진다. 자주 열리면 한 줄로 넣고 사건 경위는 프로젝트명·날짜로만 남긴다. 특정 조건에서만 필요하면 같은 폴더 보조 파일로 보낸다(`AGENTS.md` 「자기완결형」). 원자료에 없는 일반화(관찰 안 된 변형·대안)는 넣지 않는다(2026-12-09).
 4. **값/설정 분리** — config 같은 실값은 산문 말고 실파일로(스택 config는 `project/stacks/<이름>/`, 권한·hook은 `global/enforcement/`). 원자료가 실제 config면 byte-identical 스냅샷 + 폴더 `README.md`(출처·기준 날짜/버전).
    - 프로젝트마다 달라지는 값은 **파라미터 이름으로 참조**하고, 새 키면 `project/AGENTS.template.md`를 같은 커밋에서 고친다.
 5. **패턴 준수** — 각 문서: frontmatter(`name`·`description`은 "언제 읽어라" 트리거) + 템플릿 섹션 순서 + 맨 아래 "필요한 프로젝트 파라미터".
