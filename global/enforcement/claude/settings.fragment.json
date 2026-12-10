@@ -87,6 +87,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{DEV_CONVENTIONS_DIR}}/global/enforcement/claude/hooks/user-prompt-submit-session-title.py",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

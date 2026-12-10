@@ -87,7 +87,7 @@ description: .claude/·.codex/·hooks·권한·skills·서브에이전트를 만
 | 이벤트 | 용도 | 차단 |
 |---|---|---|
 | `SessionStart` | handoff·TODO 상태 주입, 세션 ID 로깅 | 불가 |
-| `UserPromptSubmit` | 의도 분류, 계획 힌트 주입 | exit 2 |
+| `UserPromptSubmit` | 의도 분류, 계획 힌트 주입, 세션 이름 — **`global/enforcement/claude/hooks/user-prompt-submit-session-title.py`**(to-do 번호, fail-open) | exit 2 |
 | `PreToolUse` (`Bash`) | 위험 명령 정규식 차단 — **`global/enforcement/claude/hooks/pre-tool-use-bash-guard.sh`** | exit 2 |
 | `PreToolUse` (`Edit\|Write`) | 보호 경로·워크트리/plan 준비 상태 검사 | exit 2 |
 | `PostToolUse` (`Edit\|Write`) | 변경 파일 lint/format 자동 실행, 변경 저널 | 불가(결과 주석만) |

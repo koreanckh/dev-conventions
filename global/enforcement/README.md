@@ -8,6 +8,7 @@ claude/
   hooks/
     pre-tool-use-bash-guard.sh     # 인자 위치가 자유로운 위험 패턴 차단(exit 2) — rm -rf /, force push, --no-verify, pipe-to-shell, sudo(읽기 전용 prod 래퍼 제외)
     post-tool-use-audit.sh         # 선택. 툴 호출을 날짜별 JSONL로 append(관측용). 기본 미배선
+    user-prompt-submit-session-title.py  # 세션 이름을 그 세션이 잡은 to-do 번호로(`#176 제목`). fail-open
 codex/
   config.fragment.toml             # approval_policy / sandbox_mode 두 키만 → ~/.codex/config.toml에 병합
 ```
@@ -75,6 +76,23 @@ bypass 모드로 쓰면 allow는 의미가 없고 deny·ask·guard만 남는다.
 - allow의 패키지 매니저 스크립트명은 `Bash(pnpm:*)`처럼 도구 단위로 넓게 잡았다. 프로젝트별 스크립트명까지 전역에 박지 않는다 — 그건 프로젝트 `.claude/settings.json`의 일이다.
 - 재귀 `rm`(`rm -rf:*` 등)은 ask다. `rm -rf dist` 같은 프로젝트 안 삭제가 잦으면 그 프로젝트의 `.claude/settings.json`에 `Bash(rm -rf dist)`처럼 **경로를 박은 exact 규칙**을 allow에 추가한다. deny `Bash(rm -rf /*)`·`Bash(rm -rf ~*)`가 먼저 평가되므로 안전.
 
+## 세션 이름 hook (2026-12-10, nowhere)
+
+여러 세션을 동시에 돌리면 어느 세션이 어느 갈래인지 헷갈린다. 프롬프트를 낼 때 to-do 번호를 잡아 세션 이름을 `#176 MOLA 통합 앱(Flutter)`처럼 붙인다. `hookSpecificOutput.sessionTitle`은 `/rename`과 같은 효과라 터미널 탭 제목과 `/resume` 목록에 보인다(Claude Code hooks 문서 대조, v2.1.341).
+
+| 순서 | 언제 | 번호 |
+|---|---|---|
+| 1 | 언제나(이름이 있어도) | 프롬프트가 `#NNN `·`#NNN:`으로 시작하고 프롬프트의 to-do 번호가 그것 하나 — 사람이 이름을 바꾸는 길 |
+| 2 | 이름이 없을 때 | 브랜치 이름의 `NNN-`(`todo/176-…`) |
+| 3 | 이름이 없을 때 | 프롬프트의 `#NNN`·`NNN번`·`todo/NNN`이 딱 하나(붙여넣기·코드 블록·`PR #NNN`은 뺀다) |
+| 4 | 이름이 없을 때 | 직전 답변 첫 줄이 `#NNN : 제목` — always-on의 to-do 보고 형식에 기댄다. 그 줄을 바꾸면 이 hook도 고친다 |
+
+- 번호는 저장소 `AGENTS.md`의 `todo` 파라미터 경로(와 `done/`)에 `NNN-*.md`가 있을 때만 쓴다. 워크트리면 메인 작업 트리의 to-do도 본다(워크트리 쪽이 낡았을 수 있다). `todo` 파라미터가 없는 저장소에선 아무것도 안 한다.
+- 이름은 to-do 첫 제목(`# TODO #NNN: …`)에서 접두를 뗀 것, 40자에서 자른다.
+- 한 번 붙은 이름은 1번으로만 바뀐다. 작업 중에 다른 번호를 언급해도 흔들리지 않게 하려는 것이다. `/rename`으로 직접 붙인 이름도 같다.
+- **fail-open이다** — guard와 반대로 오류·판단 불가면 출력 없이 exit 0. 모든 프롬프트·모든 저장소에서 돌고, 이름을 못 붙이는 건 사고가 아니다. 한 번에 ≈50ms(git 호출 둘).
+- Claude Code 전용이다. Codex에는 세션 이름을 바꾸는 hook 출력이 없다.
+
 ## audit hook 배선 (선택)
 
 전역 `settings.json`의 `hooks`에 추가. 매 툴 호출마다 실행되므로 필요할 때만.
@@ -102,4 +120,10 @@ printf '{"tool_input":{"command":"git commit -m x --no-verify"}}' | bash claude/
 printf '{"tool_input":{"command":"pnpm test"}}'  | bash claude/hooks/pre-tool-use-bash-guard.sh; echo $?   # 0
 printf '{"tool_input":{"command":"sudo id"}}'  | bash claude/hooks/pre-tool-use-bash-guard.sh; echo $?   # 2
 printf '{"tool_input":{"command":"sudo prod-ps"}}'  | bash claude/hooks/pre-tool-use-bash-guard.sh; echo $?   # 0
+# 세션 이름 — to-do가 있는 저장소에서. 출력이 없으면 이름을 안 바꾼다는 뜻
+printf '{"cwd":"<repo>","prompt":"#176 시작"}' | claude/hooks/user-prompt-submit-session-title.py   # {"hookSpecificOutput": {…, "sessionTitle": "#176 …"}}
+printf '{"cwd":"<repo>","prompt":"#143도 봐줘","session_title":"#176 …"}' | claude/hooks/user-prompt-submit-session-title.py   # (출력 없음)
+printf 'not json' | claude/hooks/user-prompt-submit-session-title.py; echo $?   # 0, 출력 없음
 ```
+
+세션 이름이 실제로 붙는지는 모델 한 턴이 필요하다. 프롬프트를 막는 hook을 붙여 공짜로 보려 하면 안 된다 — 차단된 프롬프트는 `sessionTitle`을 버리고, 먼저 끝난 차단은 아직 도는 다른 hook을 취소한다(2026-12-10 실측). to-do가 있는 저장소에서 `claude -p "#NNN ok라고만 답해" --model haiku --tools "" --strict-mcp-config`(≈$0.002) 뒤 그 세션 transcript에 `{"type":"custom-title","customTitle":"#NNN …"}`가 있으면 된다.
