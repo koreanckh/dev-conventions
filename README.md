@@ -130,9 +130,9 @@ PC마다 한 번, 이 repo에서:
 - **설정 디렉터리가 있는 에이전트에만** 설치한다. 없으면 건너뛰고 보고한다(디렉터리를 새로 만들지 않는다).
 - skills·agents와 hook은 **심링크/절대경로**로 가리킨다 → `git pull`이 곧 갱신이다. always-on은 대상 파일 안 `<!-- BEGIN dev-conventions -->` 구역만, settings는 **없는 항목만 추가**한다. 기존 항목과 다른 도구의 hook은 건드리지 않는다.
 - 덮어쓰기 전에 `<file>.bak-<timestamp>`로 백업한다.
-- 설치 기록은 `<config>/.dev-conventions.lock`(repo 경로·commit·설치 표면 해시·설치 해시·mode·추가한 항목). `--uninstall`은 **여기 적힌 것만** 지운다. repo에서 skill·에이전트를 지우거나 이름을 바꾸면 다음 설치가 옛 설치분을 걷어내고, 그 전까지 `--check`가 낡았다고 한다.
+- 설치 기록은 `<config>/.dev-conventions.lock`(repo 경로·설치 위치·commit·설치 표면 해시·설치 해시·mode·추가한 항목). `--uninstall`은 **여기 적힌 것만** 지운다. repo에서 skill·에이전트를 지우거나 이름을 바꾸면 다음 설치가 옛 설치분을 걷어내고, 그 전까지 `--check`가 낡았다고 한다.
 - `--check`는 커밋이 아니라 **설치가 그 에이전트에 써 넣는 것의 해시**를 비교한다. 규칙과 무관한 커밋으로는 낡았다고 하지 않고, 재설치가 필요한 변경이면 커밋 전에도 낡았다고 한다. link 모드에서 skill·에이전트 정의의 **내용**만 바뀐 건 심링크로 이미 반영돼 있으므로 낡음이 아니다 — 추가·삭제·이름 변경, always-on, settings 조각, command, (`pointer_index` 에이전트의) skill description이 바뀌면 낡음이다. 설치 해시가 없는 옛 lock은 설치 표면 전체 해시로 판단한다(한 번 재설치하면 새 기준으로 바뀐다).
-- **계정 프로필마다 한 번씩 돌린다.** 회사/개인 계정을 나눠 쓰면 설정 디렉터리도 나뉜다:
+- **계정 프로필은 PC마다 처음 한 번만 따로 설치한다.** 회사/개인 계정을 나눠 쓰면 설정 디렉터리도 나뉜다. 처음엔 프로필마다:
 
   ```sh
   ./bootstrap.sh                                                   # 기본 프로필 전부
@@ -140,7 +140,12 @@ PC마다 한 번, 이 repo에서:
   CODEX_HOME=~/.codex-personal         ./bootstrap.sh --agent codex
   ```
 
-  프로필 목록은 머신마다 다르므로 저장소에 적지 않는다. 대신 bootstrap이 **설치되지 않은 프로필로 보이는 디렉터리를 찾아 한 줄로 알린다**(`~/.claude*`, `~/.codex*`). 프로필끼리 `skills`·`commands`를 심링크로 공유하면 그쪽은 자동으로 "최신"이 되고 각자 파일(`settings.json`·`config.toml`)만 병합된다. lock은 프로필마다 생긴다.
+  그다음부터는 `./bootstrap.sh` 한 번이 **이 PC에서 설치한 프로필 전부**를 갱신하고, `--check`도 전부 검사한다. 프로필 목록은 머신마다 다르므로 저장소에 적지 않는다. bootstrap이 기본 디렉터리 이름으로 시작하는 형제 디렉터리(`~/.claude*`, `~/.codex*`)를 훑어서:
+  - 그 디렉터리에서 쓴 lock이 있다 → 함께 갱신·검사한다. 그 프로필을 설치할 때의 mode(link/copy)를 따른다.
+  - lock이 없다 → 설치하지 않고 실행할 명령을 한 줄로 알린다. `~/.claude-backup`처럼 이름만 맞는 디렉터리일 수 있어서, 처음 한 번은 사람이 고른다.
+  - 다른 디렉터리의 lock이 들어 있다(설정 디렉터리를 통째로 복사한 백업) → 건드리지 않고 알린다.
+
+  `--uninstall`은 지정한 프로필에서만 지운다. 이름 패턴 밖 경로(예: `~/work/claude-config`)는 훑지 못하므로 그런 프로필은 계속 환경 변수를 붙여 따로 돌린다. 프로필끼리 `skills`·`commands`를 심링크로 공유하면 그쪽은 자동으로 "최신"이 되고 각자 파일(`settings.json`·`config.toml`)만 병합된다. lock은 프로필마다 생긴다.
 
 `--uninstall`이 되돌리지 못하는 것: 설치할 때 **관리 구역으로 대체된 옛 수기 섹션**(예: `~/.codex/AGENTS.md`의 `## Superpowers policy`). 그 내용은 같은 자리의 `.bak-*` 파일에 있다.
 

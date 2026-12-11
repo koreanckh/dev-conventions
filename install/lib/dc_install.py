@@ -7,6 +7,8 @@
   - 모든 동작은 멱등. 두 번 실행해도 결과가 같고 두 번째 실행은 변경 0.
   - 덮어쓰기 전 `<file>.bak-<timestamp>` 백업. 실제로 바뀔 때만 백업한다.
   - config 디렉터리가 없는 에이전트는 건너뛰고 보고한다. 새로 만들지 않는다.
+  - 같은 에이전트의 다른 계정 프로필(~/.claude* 등) 중 이 PC에서 설치한 적 있는 것(lock 보유)은 설치·검사에 함께 넣는다.
+    설치한 적 없는 것은 알리기만 한다. 제거는 지정한 프로필에서만 한다.
 """
 
 from __future__ import annotations
@@ -128,22 +130,72 @@ def install_digest(repo: Path, t: dict[str, str], mode: str) -> str:
     return h.hexdigest()
 
 
-def sibling_profiles(raw_config_dir: str, installed: Path, lock_name: str) -> list[tuple[Path, str]]:
-    """같은 에이전트의 다른 계정 프로필(예: ~/.claude-personal)을 찾아 돌려준다.
+def profile_root(raw_config_dir: str) -> tuple[Path, str | None]:
+    """프로필 이름이 파생되는 기본 디렉터리(~/.claude)와, 설정 디렉터리를 바꾸는 환경 변수(CLAUDE_CONFIG_DIR)."""
+    m = re.search(r"\$\{([A-Za-z_][A-Za-z0-9_]*):-([^}]*)\}", raw_config_dir)
+    if not m:
+        return Path(expand(raw_config_dir)), None
+    return Path(expand(m.group(2))), m.group(1)
+
+
+def sibling_profiles(raw_config_dir: str, current: Path) -> list[Path]:
+    """같은 에이전트의 다른 계정 프로필(예: ~/.claude-personal) 후보 디렉터리.
 
     한 머신에 계정을 나눠 쓰면 설정 디렉터리도 나뉜다. 그 목록은 머신 고유 값이라 저장소에 적지 않는다(§7.7).
-    대신 **설치되지 않은 프로필이 있으면 보이게** 만든다 — 조용히 빠지는 것이 제일 나쁘다.
+    대신 기본 디렉터리 이름으로 시작하는 형제 디렉터리를 훑는다. 그중 무엇을 설치된 프로필로 볼지는
+    `owns_lock`이 정한다 — 이름만 맞는 디렉터리(~/.claude-backup 등)도 여기 걸린다.
     """
-    m = re.search(r"\$\{([A-Za-z_][A-Za-z0-9_]*):-([^}]*)\}", raw_config_dir)
-    env_var = m.group(1) if m else None
     # 프로필 이름은 기본 디렉터리에서 파생된다(~/.claude → ~/.claude*), 지금 설치한 곳이 아니라.
-    default_dir = Path(expand(m.group(2))) if m else installed
+    root, _env = profile_root(raw_config_dir)
+    seen = {current.resolve()}
     found = []
-    for cand in sorted(default_dir.parent.glob(default_dir.name + "*")):
-        if cand == installed or not cand.is_dir() or (cand / lock_name).exists():
+    # 심링크로 같은 곳을 가리키는 디렉터리는 한 번만, 실제 디렉터리 이름으로 센다
+    for cand in sorted(root.parent.glob(root.name + "*"), key=lambda p: (p.is_symlink(), p.name)):
+        if not cand.is_dir() or cand.resolve() in seen:
             continue
-        found.append((cand, env_var))
+        seen.add(cand.resolve())
+        found.append(cand)
     return found
+
+
+def owns_lock(lock: dict, config_dir: Path) -> bool:
+    """이 디렉터리에 설치해서 생긴 lock인가 — 이 PC에서 사용자가 설치하기로 고른 프로필이라는 표시다.
+
+    설정 디렉터리를 통째로 복사해 둔 백업에는 원본의 lock이 따라 들어온다. lock에 적힌 설치 위치가
+    다르면 우리 설치분이 아니다. 설치 위치를 적기 전에 쓴 옛 lock은 믿는다(다음 설치 때 기록된다).
+    """
+    if not lock:
+        return False
+    recorded = lock.get("config_dir")
+    return recorded is None or Path(recorded).resolve() == config_dir.resolve()
+
+
+def tilde(path: Path) -> str:
+    home = str(Path.home())
+    s = str(path)
+    return "~" + s[len(home):] if s == home or s.startswith(home + os.sep) else s
+
+
+def where(agent: str, config_dir: Path) -> str:
+    """보고에서 프로필을 구분하는 이름. 한 에이전트가 프로필 여러 개에 설치되므로 경로를 붙인다."""
+    return f"{agent} ({tilde(config_dir)})"
+
+
+def rerun_hint(agent: str, raw_config_dir: str, config_dir: Path) -> str:
+    """이 프로필을 갱신하는 명령. 기본 실행이 훑는 자리(~/.claude*)면 `./bootstrap.sh` 하나로 된다."""
+    root, env_var = profile_root(raw_config_dir)
+    if config_dir.parent.resolve() == root.parent.resolve() and config_dir.name.startswith(root.name):
+        return "./bootstrap.sh"
+    if env_var:
+        return f"{env_var}={config_dir} ./bootstrap.sh --agent {agent}"
+    return f"(설치 방법: {agent}의 설정 디렉터리를 그 경로로 두고 재실행)"
+
+
+def first_install_hint(agent: str, raw_config_dir: str, config_dir: Path) -> str:
+    _root, env_var = profile_root(raw_config_dir)
+    if env_var:
+        return f"{env_var}={config_dir} ./bootstrap.sh --agent {agent}"
+    return f"(설치 방법: {agent}의 설정 디렉터리를 그 경로로 두고 재실행)"
 
 
 def repo_commit(repo: Path) -> str:
@@ -579,9 +631,9 @@ def agents_to_do(targets: dict, only: str | None) -> list[str]:
     return names
 
 
-def install_profile(repo: Path, agent: str, t: dict[str, str], config_dir: Path, mode: str,
+def install_profile(repo: Path, label: str, t: dict[str, str], config_dir: Path, mode: str,
                     commit: str, rep: Reporter):
-    """설정 디렉터리 하나(계정 프로필 하나)에 설치하고 그 디렉터리의 lock을 쓴다."""
+    """설정 디렉터리 하나(계정 프로필 하나)에 설치하고 그 디렉터리의 lock을 쓴다. `label`은 보고에 쓰는 이름이다(`where`)."""
     lock_file = lock_path(config_dir, t.get("lock", ".dev-conventions.lock"))
     lock = read_lock(lock_file)
     managed = {"skills": [], "agents": [], "settings": {}, "toml_keys": [], "commands": [], "always_on": ""}
@@ -589,39 +641,36 @@ def install_profile(repo: Path, agent: str, t: dict[str, str], config_dir: Path,
     if t.get("always_on"):
         block = build_block(repo, t.get("pointer_index", "no") == "yes")
         target = config_dir / t["always_on"]
-        apply_region(target, block, t.get("legacy_section", ""), rep, agent)
+        apply_region(target, block, t.get("legacy_section", ""), rep, label)
         managed["always_on"] = t["always_on"]
 
     if t.get("skills"):
         known = set(lock.get("managed", {}).get("skills", []))
-        managed["skills"] = link_skills(config_dir / t["skills"], repo, mode, rep, agent, known)
+        managed["skills"] = link_skills(config_dir / t["skills"], repo, mode, rep, label, known)
         current = {name for name, _desc, _src in read_skills(repo)}
-        prune_removed(config_dir / t["skills"], "skill", known - current, repo / "global" / "skills", rep, agent)
+        prune_removed(config_dir / t["skills"], "skill", known - current, repo / "global" / "skills", rep, label)
 
     if t.get("agents"):
         known = set(lock.get("managed", {}).get("agents", []))
-        managed["agents"] = link_agents(config_dir / t["agents"], repo, mode, rep, agent, known)
+        managed["agents"] = link_agents(config_dir / t["agents"], repo, mode, rep, label, known)
         current = {name for name, _src in read_agents(repo)}
-        prune_removed(config_dir / t["agents"], "agent", known - current, repo / "global" / "agents", rep, agent)
+        prune_removed(config_dir / t["agents"], "agent", known - current, repo / "global" / "agents", rep, label)
 
     if t.get("settings") and t.get("settings_src"):
         target = config_dir / t["settings"]
         src = repo / t["settings_src"]
         if target.suffix == ".json":
-            managed["settings"] = merge_json(target, src, repo, rep, agent)
+            managed["settings"] = merge_json(target, src, repo, rep, label)
         elif target.suffix == ".toml":
-            managed["toml_keys"] = merge_toml(target, src, rep, agent)
+            managed["toml_keys"] = merge_toml(target, src, rep, label)
 
     if t.get("commands"):
-        managed["commands"] = install_commands(config_dir / t["commands"], repo, rep, agent)
-
-    for cand, env_var in sibling_profiles(t["config_dir"], config_dir, t.get("lock", ".dev-conventions.lock")):
-        hint = f"{env_var}={cand} ./bootstrap.sh --agent {agent}" if env_var else f"(설치 방법: {agent}의 설정 디렉터리를 그 경로로 두고 재실행)"
-        rep.skip(agent, "다른 프로필", f"{cand} — 설치 안 됨. 쓰는 프로필이면: {hint}")
+        managed["commands"] = install_commands(config_dir / t["commands"], repo, rep, label)
 
     write_lock(lock_file, {
         "version": LOCK_VERSION,
         "repo": str(repo),
+        "config_dir": str(config_dir),     # 복사된 백업 디렉터리를 설치된 프로필로 오인하지 않게(owns_lock)
         "commit": commit,
         "surface": surface_digest(repo),
         "install_digest": install_digest(repo, t, mode),
@@ -629,18 +678,40 @@ def install_profile(repo: Path, agent: str, t: dict[str, str], config_dir: Path,
         "mode": mode,
         "managed": merge_managed(lock.get("managed", {}), managed,
                                  exact={k for k in ("skills", "agents") if t.get(k)}),
-    }, rep, agent)
+    }, rep, label)
 
 
 def cmd_install(repo: Path, targets: dict, args, rep: Reporter) -> int:
+    """지정한 프로필에 설치하고, 이 PC에서 설치한 적 있는 다른 프로필도 함께 갱신한다.
+
+    다른 프로필은 그 프로필을 설치할 때 쓴 mode를 따른다. 설치한 적 없는 프로필은 설치하지 않고 알리기만 한다 —
+    이름만 맞는 디렉터리일 수 있으니, 처음 한 번은 사용자가 그 프로필을 골라 설치한다.
+    """
     commit = repo_commit(repo)
     for agent in agents_to_do(targets, args.agent):
         t = targets[agent]
+        lock_name = t.get("lock", ".dev-conventions.lock")
         config_dir = Path(expand(t["config_dir"]))
-        if not config_dir.is_dir():
-            rep.skip(agent, "건너뜀", f"설정 디렉터리 없음 ({config_dir})")
-            continue
-        install_profile(repo, agent, t, config_dir, args.mode, commit, rep)
+        label = where(agent, config_dir)
+        if config_dir.is_dir():
+            install_profile(repo, label, t, config_dir, args.mode, commit, rep)
+        else:
+            rep.skip(label, "건너뜀", f"설정 디렉터리 없음 ({config_dir})")
+
+        installed = []
+        for cand in sibling_profiles(t["config_dir"], config_dir):
+            lock = read_lock(lock_path(cand, lock_name))
+            if owns_lock(lock, cand):
+                installed.append((cand, lock.get("mode", "link")))
+                continue
+            hint = first_install_hint(agent, t["config_dir"], cand)
+            if lock:
+                rep.skip(label, "다른 프로필", f"{cand} — 다른 디렉터리({lock.get('config_dir')})의 lock이 들어 있다"
+                                             f"(복사본으로 보임). 건드리지 않는다. 쓰는 프로필이면 한 번: {hint}")
+            else:
+                rep.skip(label, "다른 프로필", f"{cand} — 설치 안 됨. 쓰는 프로필이면 한 번: {hint}")
+        for cand, mode in installed:
+            install_profile(repo, where(agent, cand), t, cand, mode, commit, rep)
     return 0
 
 
@@ -694,13 +765,17 @@ def cmd_check(repo: Path, targets: dict, args, rep: Reporter) -> int:
     surface = surface_digest(repo)
     for agent in agents_to_do(targets, args.agent):
         t = targets[agent]
+        lock_name = t.get("lock", ".dev-conventions.lock")
         config_dir = Path(expand(t["config_dir"]))
-        lock = read_lock(lock_path(config_dir, t.get("lock", ".dev-conventions.lock")))
-        if not lock:
-            continue                       # 설치되지 않은 에이전트는 낡음 판정 대상이 아니다
-        for reason in stale_reasons(repo, t, config_dir, lock, commit, surface):
-            print(f"낡음: {agent} — {reason} → ./bootstrap.sh")
-            stale = 1
+        # 설치되지 않은 프로필은 낡음 판정 대상이 아니다. 지정한 프로필 + 이 PC에서 설치한 다른 프로필을 본다.
+        profiles = [(config_dir, read_lock(lock_path(config_dir, lock_name)))]
+        profiles += [(cand, read_lock(lock_path(cand, lock_name))) for cand in sibling_profiles(t["config_dir"], config_dir)]
+        for d, lock in profiles:
+            if not lock or (d != config_dir and not owns_lock(lock, d)):
+                continue
+            for reason in stale_reasons(repo, t, d, lock, commit, surface):
+                print(f"낡음: {where(agent, d)} — {reason} → {rerun_hint(agent, t['config_dir'], d)}")
+                stale = 1
     return stale
 
 
@@ -710,31 +785,32 @@ def cmd_uninstall(repo: Path, targets: dict, args, rep: Reporter) -> int:
         config_dir = Path(expand(t["config_dir"]))
         lock_file = lock_path(config_dir, t.get("lock", ".dev-conventions.lock"))
         lock = read_lock(lock_file)
+        label = where(agent, config_dir)
         if not lock:
-            rep.skip(agent, "건너뜀", "설치 기록 없음")
+            rep.skip(label, "건너뜀", "설치 기록 없음")
             continue
         managed = lock.get("managed", {})
         if managed.get("always_on"):
-            remove_region(config_dir / managed["always_on"], rep, agent)
+            remove_region(config_dir / managed["always_on"], rep, label)
         if managed.get("skills") and t.get("skills"):
-            unlink_skills(config_dir / t["skills"], managed["skills"], rep, agent)
+            unlink_skills(config_dir / t["skills"], managed["skills"], rep, label)
         if managed.get("agents") and t.get("agents"):
-            unlink_agents(config_dir / t["agents"], managed["agents"], rep, agent)
+            unlink_agents(config_dir / t["agents"], managed["agents"], rep, label)
         if t.get("settings"):
             target = config_dir / t["settings"]
             if target.suffix == ".json" and managed.get("settings"):
-                unmerge_json(target, managed["settings"], rep, agent)
+                unmerge_json(target, managed["settings"], rep, label)
             elif target.suffix == ".toml" and managed.get("toml_keys"):
-                unmerge_toml(target, rep, agent)
+                unmerge_toml(target, rep, label)
         for name in managed.get("commands", []):
             f = config_dir / t.get("commands", "commands") / name
             if f.exists():
                 if not rep.dry:
                     f.unlink()
-                rep.act(agent, "command", f"제거 → {f}")
+                rep.act(label, "command", f"제거 → {f}")
         if not rep.dry:
             lock_file.unlink(missing_ok=True)
-        rep.act(agent, "lock", f"제거 → {lock_file}", changed=False)
+        rep.act(label, "lock", f"제거 → {lock_file}", changed=False)
     return 0
 
 
