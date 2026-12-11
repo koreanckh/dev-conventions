@@ -579,6 +579,59 @@ def agents_to_do(targets: dict, only: str | None) -> list[str]:
     return names
 
 
+def install_profile(repo: Path, agent: str, t: dict[str, str], config_dir: Path, mode: str,
+                    commit: str, rep: Reporter):
+    """설정 디렉터리 하나(계정 프로필 하나)에 설치하고 그 디렉터리의 lock을 쓴다."""
+    lock_file = lock_path(config_dir, t.get("lock", ".dev-conventions.lock"))
+    lock = read_lock(lock_file)
+    managed = {"skills": [], "agents": [], "settings": {}, "toml_keys": [], "commands": [], "always_on": ""}
+
+    if t.get("always_on"):
+        block = build_block(repo, t.get("pointer_index", "no") == "yes")
+        target = config_dir / t["always_on"]
+        apply_region(target, block, t.get("legacy_section", ""), rep, agent)
+        managed["always_on"] = t["always_on"]
+
+    if t.get("skills"):
+        known = set(lock.get("managed", {}).get("skills", []))
+        managed["skills"] = link_skills(config_dir / t["skills"], repo, mode, rep, agent, known)
+        current = {name for name, _desc, _src in read_skills(repo)}
+        prune_removed(config_dir / t["skills"], "skill", known - current, repo / "global" / "skills", rep, agent)
+
+    if t.get("agents"):
+        known = set(lock.get("managed", {}).get("agents", []))
+        managed["agents"] = link_agents(config_dir / t["agents"], repo, mode, rep, agent, known)
+        current = {name for name, _src in read_agents(repo)}
+        prune_removed(config_dir / t["agents"], "agent", known - current, repo / "global" / "agents", rep, agent)
+
+    if t.get("settings") and t.get("settings_src"):
+        target = config_dir / t["settings"]
+        src = repo / t["settings_src"]
+        if target.suffix == ".json":
+            managed["settings"] = merge_json(target, src, repo, rep, agent)
+        elif target.suffix == ".toml":
+            managed["toml_keys"] = merge_toml(target, src, rep, agent)
+
+    if t.get("commands"):
+        managed["commands"] = install_commands(config_dir / t["commands"], repo, rep, agent)
+
+    for cand, env_var in sibling_profiles(t["config_dir"], config_dir, t.get("lock", ".dev-conventions.lock")):
+        hint = f"{env_var}={cand} ./bootstrap.sh --agent {agent}" if env_var else f"(설치 방법: {agent}의 설정 디렉터리를 그 경로로 두고 재실행)"
+        rep.skip(agent, "다른 프로필", f"{cand} — 설치 안 됨. 쓰는 프로필이면: {hint}")
+
+    write_lock(lock_file, {
+        "version": LOCK_VERSION,
+        "repo": str(repo),
+        "commit": commit,
+        "surface": surface_digest(repo),
+        "install_digest": install_digest(repo, t, mode),
+        "installed_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "mode": mode,
+        "managed": merge_managed(lock.get("managed", {}), managed,
+                                 exact={k for k in ("skills", "agents") if t.get(k)}),
+    }, rep, agent)
+
+
 def cmd_install(repo: Path, targets: dict, args, rep: Reporter) -> int:
     commit = repo_commit(repo)
     for agent in agents_to_do(targets, args.agent):
@@ -587,54 +640,7 @@ def cmd_install(repo: Path, targets: dict, args, rep: Reporter) -> int:
         if not config_dir.is_dir():
             rep.skip(agent, "건너뜀", f"설정 디렉터리 없음 ({config_dir})")
             continue
-        lock_file = lock_path(config_dir, t.get("lock", ".dev-conventions.lock"))
-        lock = read_lock(lock_file)
-        managed = {"skills": [], "agents": [], "settings": {}, "toml_keys": [], "commands": [], "always_on": ""}
-
-        if t.get("always_on"):
-            block = build_block(repo, t.get("pointer_index", "no") == "yes")
-            target = config_dir / t["always_on"]
-            apply_region(target, block, t.get("legacy_section", ""), rep, agent)
-            managed["always_on"] = t["always_on"]
-
-        if t.get("skills"):
-            known = set(lock.get("managed", {}).get("skills", []))
-            managed["skills"] = link_skills(config_dir / t["skills"], repo, args.mode, rep, agent, known)
-            current = {name for name, _desc, _src in read_skills(repo)}
-            prune_removed(config_dir / t["skills"], "skill", known - current, repo / "global" / "skills", rep, agent)
-
-        if t.get("agents"):
-            known = set(lock.get("managed", {}).get("agents", []))
-            managed["agents"] = link_agents(config_dir / t["agents"], repo, args.mode, rep, agent, known)
-            current = {name for name, _src in read_agents(repo)}
-            prune_removed(config_dir / t["agents"], "agent", known - current, repo / "global" / "agents", rep, agent)
-
-        if t.get("settings") and t.get("settings_src"):
-            target = config_dir / t["settings"]
-            src = repo / t["settings_src"]
-            if target.suffix == ".json":
-                managed["settings"] = merge_json(target, src, repo, rep, agent)
-            elif target.suffix == ".toml":
-                managed["toml_keys"] = merge_toml(target, src, rep, agent)
-
-        if t.get("commands"):
-            managed["commands"] = install_commands(config_dir / t["commands"], repo, rep, agent)
-
-        for cand, env_var in sibling_profiles(t["config_dir"], config_dir, t.get("lock", ".dev-conventions.lock")):
-            hint = f"{env_var}={cand} ./bootstrap.sh --agent {agent}" if env_var else f"(설치 방법: {agent}의 설정 디렉터리를 그 경로로 두고 재실행)"
-            rep.skip(agent, "다른 프로필", f"{cand} — 설치 안 됨. 쓰는 프로필이면: {hint}")
-
-        write_lock(lock_file, {
-            "version": LOCK_VERSION,
-            "repo": str(repo),
-            "commit": commit,
-            "surface": surface_digest(repo),
-            "install_digest": install_digest(repo, t, args.mode),
-            "installed_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-            "mode": args.mode,
-            "managed": merge_managed(lock.get("managed", {}), managed,
-                                     exact={k for k in ("skills", "agents") if t.get(k)}),
-        }, rep, agent)
+        install_profile(repo, agent, t, config_dir, args.mode, commit, rep)
     return 0
 
 
@@ -662,6 +668,26 @@ def merge_managed(old: dict, new: dict, exact: set[str] = frozenset()) -> dict:
     return out
 
 
+def stale_reasons(repo: Path, t: dict[str, str], config_dir: Path, lock: dict, commit: str, surface: str) -> list[str]:
+    """설치된 프로필 하나가 재설치가 필요한 이유들. 비어 있으면 최신이다."""
+    reasons = []
+    if "install_digest" in lock:
+        outdated = lock["install_digest"] != install_digest(repo, t, lock.get("mode", "link"))
+    else:                                  # install_digest가 생기기 전에 쓴 lock — 설치 표면 전체로 판단
+        outdated = lock.get("surface") != surface
+    if outdated:
+        reasons.append("설치된 규칙이 repo와 다르다 "
+                       f"(설치 {lock.get('commit', '?')[:7]} · {lock.get('installed_at', '?')}, repo HEAD {commit[:7]})")
+    for kind, key, current in (("skill", "skills", {n for n, _d, _s in read_skills(repo)}),
+                               ("agent", "agents", {n for n, _s in read_agents(repo)})):
+        if not t.get(key):
+            continue
+        left = leftovers(config_dir / t[key], lock.get("managed", {}).get(key, []), current)
+        if left:
+            reasons.append(f"repo에서 사라진 {kind} 설치분이 남아 있다({', '.join(left)})")
+    return reasons
+
+
 def cmd_check(repo: Path, targets: dict, args, rep: Reporter) -> int:
     stale = 0
     commit = repo_commit(repo)
@@ -672,23 +698,9 @@ def cmd_check(repo: Path, targets: dict, args, rep: Reporter) -> int:
         lock = read_lock(lock_path(config_dir, t.get("lock", ".dev-conventions.lock")))
         if not lock:
             continue                       # 설치되지 않은 에이전트는 낡음 판정 대상이 아니다
-        if "install_digest" in lock:
-            outdated = lock["install_digest"] != install_digest(repo, t, lock.get("mode", "link"))
-        else:                              # install_digest가 생기기 전에 쓴 lock — 설치 표면 전체로 판단
-            outdated = lock.get("surface") != surface
-        if outdated:
-            print(f"낡음: {agent} — 설치된 규칙이 repo와 다르다 "
-                  f"(설치 {lock.get('commit', '?')[:7]} · {lock.get('installed_at', '?')}, repo HEAD {commit[:7]}) "
-                  f"→ ./bootstrap.sh")
+        for reason in stale_reasons(repo, t, config_dir, lock, commit, surface):
+            print(f"낡음: {agent} — {reason} → ./bootstrap.sh")
             stale = 1
-        for kind, key, current in (("skill", "skills", {n for n, _d, _s in read_skills(repo)}),
-                                   ("agent", "agents", {n for n, _s in read_agents(repo)})):
-            if not t.get(key):
-                continue
-            left = leftovers(config_dir / t[key], lock.get("managed", {}).get(key, []), current)
-            if left:
-                print(f"낡음: {agent} — repo에서 사라진 {kind} 설치분이 남아 있다({', '.join(left)}) → ./bootstrap.sh")
-                stale = 1
     return stale
 
 
