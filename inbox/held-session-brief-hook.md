@@ -21,6 +21,7 @@ ness 후보가 짚은 원인은 규칙 **내용**(「현재 브랜치 handoff를
 
 ## 되살릴 때 정할 것
 
+- **스크립트는 이미 있다(2026-12-14).** `global/skills/next-work/brief.py`가 열린 handoff·진행 to-do·날짜 걸린 확인·잡음 표시·오늘 커밋·병합 안 된 브랜치를 `origin/<docs-branch>` 기준으로 모으고, AGENTS.md의 `todo`·`handoff`·`handoff-unit`·`docs-branch` 줄을 읽는다. hook은 이걸 부르면 된다 — 아래 「전역 hook 하나 vs 프로젝트별 스크립트」는 전역 쪽으로 이미 정해진 셈이다. 이것만으로는 「되살릴 조건」이 아니다(놓친 작업이 아니라 매번 같은 조사를 손으로 한 비용이었다).
 - **전역 hook 하나 vs 프로젝트별 스크립트.** 전역이면 `global/enforcement/claude/hooks/`에 두고 프로젝트 AGENTS.md의 `handoff`·`todo`·`docs-branch` 줄을 읽는다 — 키 이름이 계약이므로 파싱 규칙을 `project/AGENTS.template.md`와 같은 커밋에서 고정해야 한다. 프로젝트별이면 `project/`에 골격을 두고 복사한다(규칙을 프로젝트로 복사하지 않는다는 원칙과 부딪힌다).
 - Codex에서 스크립트 경로를 어떻게 가리킬지(전역 설치 경로 vs 프로젝트 경로).
 - to-do 상태 줄 형식이 `- **상태:** 진행`이 아닌 저장소(옛 형식)를 어떻게 다룰지.
