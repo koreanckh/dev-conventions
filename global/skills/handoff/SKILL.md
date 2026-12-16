@@ -85,6 +85,7 @@ handoff를 쓰거나 갱신할 때 [template.md](template.md)를 연다 — 골�
    git -C "$MAIN" commit -m "docs(handoff): <브랜치명> <한 줄 요약>"
    git -C "$MAIN" push
    ```
+   PR까지 올리고 떠나는 것이면 `다음 한 수`를 `PR #N 병합 대기`로 적는다 → [todo-stage](../todo-stage/SKILL.md)의 「정리 — 병합 대기」.
 3. 워크트리에서 작업 중이었다면 브랜치가 실제로 push됐는지 확인한다(`git log origin/<branch>..<branch>`가 비어야 한다). 워크트리 디렉터리 자체는 다른 PC에 따라가지 않는다.
 
 **도착할 때**
@@ -98,7 +99,7 @@ handoff를 쓰거나 갱신할 때 [template.md](template.md)를 연다 — 골�
 5. `검증 상태`의 마지막 명령을 **다시 돌려** 베이스라인을 확인한다. 다른 PC에서 통과했다는 기록을 그대로 믿지 않는다.
 6. 이어서 작업하고, 손을 뗄 때 다시 "떠날 때"로 돌아간다.
 
-**병합할 때** — 병합 뒤 그 to-do가 어느 단계인지(승인 대기·추적·닫기) 판정하고 정리하는 순서는 [todo-stage](../todo-stage/SKILL.md)다. 아래는 handoff 쪽 할 일이다.
+**병합할 때** — 병합은 병합 세션이 한다(`merge: direct`면 작업 세션) → [merge-pr](../merge-pr/SKILL.md). 병합 뒤 그 to-do가 어느 단계인지(승인 대기·추적·닫기) 판정하고 정리하는 순서는 [todo-stage](../todo-stage/SKILL.md)다. 아래는 handoff 쪽 할 일이다.
 
 1. 병합 직후 **`docs-branch`에서** `docs/handoff/<브랜치명>.md`를 지우고 push한다(`git rm`). 브랜치 PR에 섞지 않는다 — 그 파일은 브랜치에 없다.
 2. to-do 상태를 갱신한다(md → Issue → Project) → [TODO 관리](../todo-workflow/SKILL.md). 완료 기준이 병합이면 완료로, 병합 뒤 단계(배포·운영 확인)가 남았으면 `진행`으로 두고 아래 4번.

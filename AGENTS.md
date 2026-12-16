@@ -13,6 +13,7 @@
 - 규칙을 추가/수정하면 `README.md`의 "규칙 목록" 표도 함께 갱신한다.
 - 남겨둔 주석은 함부로 삭제하지 않는다.
 - 브랜치를 파서 여러 세션에 걸치는 작업이면 `docs/handoff/<브랜치명>.md`를 남긴다(→ `global/skills/handoff/SKILL.md`). **작업 브랜치를 먼저 push하고, handoff 문서 자체는 `main`에 직접 커밋한다**(이 repo의 `docs-branch`는 `main`이다). main에서 한 세션에 끝나는 문서 작업엔 만들지 않는다.
+- merge: direct — 이 repo는 작업 세션이 승인을 받아 바로 병합한다(→ `global/skills/merge-pr/SKILL.md`). 빌드가 없어 모아서 아낄 것이 없고, to-do가 없어 병합 세션이 읽을 `병합 대기` 표시를 달 곳이 없다.
 - 작업 방식의 기본값은 **lightweight mode**다. 범위와 완료 조건이 명확하고 국소적이며 쉽게 되돌릴 수 있는 변경은 별도 spec/plan 없이 직접 처리하고, 변경 위험에 비례해 검증한다. 무거운 계획·서브에이전트 흐름은 명시적 요청이나 고위험 작업에만 승인 후 사용한다.
 
 ## 구조

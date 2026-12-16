@@ -27,6 +27,7 @@ TODO_FILE = re.compile(r"^(\d+)-.+\.md$")
 CHECK = re.compile(r"^\s*- \[ \] \*\*확인 (\d{4}-\d{2}-\d{2})\*\*\s*(.*)$")
 TITLE = re.compile(r"^#\s+TODO\s+#?\d+\s*:\s*(.+)$")
 STATUS = re.compile(r"^\s*-\s*\*\*상태:\*\*\s*(\S+)")
+MERGE_WAIT = re.compile(r"PR\s*\[?(#\d+)\]?(?:\([^)]*\))?\s*병합 대기")  # merge-pr이 가져갈 PR
 PRIORITY = re.compile(r"^\s*-\s*\*\*우선순위:\*\*\s*(상|중|하)")
 HOLD = re.compile(
     r"잡음 (\d{1,2})/(\d{1,2}) (\d{1,2}):(\d{2})\s*·\s*([^·|]+?)\s*"
@@ -110,6 +111,7 @@ class Todo:
     status: str = ""
     priority: str = ""
     checks: list[tuple[str, int, str]] = field(default_factory=list)  # (날짜, 줄, 설명)
+    merge_wait: list[str] = field(default_factory=list)  # 병합 대기 중인 PR
 
     @property
     def watch(self) -> bool:
@@ -123,6 +125,8 @@ def parse_todo(num: str, path: str, text: str) -> Todo:
             t.title = m.group(1).strip()
         elif not t.status and (m := STATUS.match(line)):
             t.status = m.group(1)
+            if "병합 대기" in line:
+                t.merge_wait = MERGE_WAIT.findall(line) or ["PR 번호 없음"]
         elif not t.priority and (m := PRIORITY.match(line)):
             t.priority = m.group(1)
         elif m := CHECK.match(line):
@@ -331,12 +335,18 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
         out.append(f"\n[열린 handoff] {len(rows)}건")
         out += [f"  {Path(f).name} · 갱신 {u or '?'}\n    다음: {short(n, 100)}" for f, u, n in rows]
 
-    active = [t for t in todos if t.status.startswith("진행")]
+    active = [t for t in todos if t.status.startswith("진행") and not t.merge_wait]
     out.append(f"\n[진행 to-do] {len(active)}건 — 신호: 잡음·오늘 커밋·병합 안 된 브랜치·이 PC 워크트리")
     for t in sorted(active, key=lambda t: t.num):
         nxt = next((c[0] for c in sorted(t.checks)), "")
         sig = signals(t.num)
         out.append(f"  {name(t.num)}" + (f" · 다음 확인 {nxt}" if nxt else "") + (f"  ← {sig}" if sig else ""))
+
+    handed = [t for t in todos if t.merge_wait]
+    if handed:
+        out.append(f"\n[병합 대기] {len(handed)}건 — 병합 세션 몫이다(merge-pr). 병합과 상관없이 할 항목이 남았는지만 본다")
+        out += [f"  {name(t.num)} · " + " · ".join(p if p.startswith("PR") else f"PR {p}" for p in t.merge_wait)
+                for t in sorted(handed, key=lambda t: t.num)]
 
     waiting = [t for t in todos if t.status.startswith("대기") and not t.watch]
     shown = [t for t in waiting if show_all or t.priority in ("상", "중")]
@@ -346,7 +356,7 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
         sig = signals(t.num)
         out.append(f"  {name(t.num)} · {t.priority or '?'}" + (f"  ← {sig}" if sig else ""))
 
-    extra = {n: v for n, v in commits.items() if n not in {t.num for t in active}}
+    extra = {n: v for n, v in commits.items() if n not in {t.num for t in active + handed}}
     if extra:
         out.append("\n[진행이 아닌 to-do의 오늘 커밋]")
         out += [f"  {name(n)} · {v[0]}" for n, v in sorted(extra.items())]
