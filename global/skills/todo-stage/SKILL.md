@@ -10,7 +10,7 @@ description: to-do 작업 덩어리(PR·병합·배포·날짜 확인)를 마치
 - 그 바로 뒤에 「트래킹할 수 있게 남기고 정리해줘」가 8번 이어졌다.
 - 원인은 보고에 단계가 한 줄로 없었던 것이다.
 
-이 skill은 그 to-do를 **이어서 개발할지, 추적으로 넘기고 마무리할지** 판정한다. 판정 결과가 단계다(`stage`). 보고할 때마다 단계를 밝히고, 병합 대기·추적·닫기 단계면 묻지 않고 정리한다. 단계 기준은 프로젝트 AGENTS.md의 「완료 기준」 줄에서 읽는다. 상태를 바꾸는 방법은 → [TODO 관리](../todo-workflow/SKILL.md), handoff 정리는 → [작업 인계](../handoff/SKILL.md), PR을 모아 병합하는 순서는 → [merge-session](../merge-session/SKILL.md), 다음 갈래 고르기는 → [next-work](../next-work/SKILL.md).
+이 skill은 그 to-do를 **이어서 개발할지, 추적으로 넘기고 마무리할지** 판정한다. 판정 결과가 단계다(`stage`). 보고할 때마다 단계를 밝히고, 병합 대기·추적·닫기 단계면 묻지 않고 정리한다. 단계 기준은 프로젝트 AGENTS.md의 「완료 기준」 줄에서 읽는다. 상태를 바꾸는 방법은 → [TODO 관리](../todo-workflow/SKILL.md), handoff 정리는 → [작업 인계](../handoff/SKILL.md), PR을 모아 병합하는 순서는 → [merge-pr](../merge-pr/SKILL.md), 다음 갈래 고르기는 → [next-work](../next-work/SKILL.md).
 
 ## 원칙
 
@@ -48,7 +48,7 @@ description: to-do 작업 덩어리(PR·병합·배포·날짜 확인)를 마치
 
 작업 세션의 끝이다. to-do가 끝난 것은 아니므로 상태는 `진행` 그대로다. 병합과 그 뒤 판정은 병합 세션이 한다.
 
-1. **PR 본문을 확인한다.** 병합 세션은 개발 과정을 모른다. 확인하지 못한 것과 배포 때 할 일이 대화에만 있으면 PR로 옮긴다 → [merge-session](../merge-session/SKILL.md)의 「PR 본문에 적을 것」.
+1. **PR 본문을 확인한다.** 병합 세션은 개발 과정을 모른다. 확인하지 못한 것과 배포 때 할 일이 대화에만 있으면 PR로 옮긴다 → [merge-pr](../merge-pr/SKILL.md)의 「PR 본문에 적을 것」.
 2. **to-do 상태 줄에 `PR [#N](<url>) 병합 대기`를 적고 미러를 맞춘다.** 병합 세션과 next-work가 이 표시를 읽는다.
 3. **handoff를 맞추고 잡음 표시를 지운다.** `다음 한 수`는 `PR #N 병합 대기`다. 브랜치 단위 handoff는 지우지 않는다 — 병합 세션이 읽고 지운다.
 4. **워크트리를 지운다.** 커밋 안 한 변경이 없고 브랜치가 모두 push됐는지 보고 지운다. 로컬·원격 브랜치는 병합 뒤에 지운다.
@@ -89,7 +89,7 @@ description: to-do 작업 덩어리(PR·병합·배포·날짜 확인)를 마치
 - 확인 줄 방법·기대값 · 이슈·보드 · 색인 줄 · 워크트리·로컬 브랜치 · 잡음 표시
 ```
 
-승인 대기면 「정리한 것」 대신 맨 끝에 따로 한 문단으로 승인 질문을 둔다. 병합 대기면 질문 없이 `단계: 병합 대기 — PR #N, 병합 세션 몫`으로 끝낸다. 병합 세션은 to-do 여러 개를 한 번에 보고한다 → [merge-session](../merge-session/SKILL.md)의 「보고 형식」.
+승인 대기면 「정리한 것」 대신 맨 끝에 따로 한 문단으로 승인 질문을 둔다. 병합 대기면 질문 없이 `단계: 병합 대기 — PR #N, 병합 세션 몫`으로 끝낸다. 병합 세션은 to-do 여러 개를 한 번에 보고한다 → [merge-pr](../merge-pr/SKILL.md)의 「보고 형식」.
 
 ## 필요한 프로젝트 파라미터
 
@@ -97,6 +97,6 @@ description: to-do 작업 덩어리(PR·병합·배포·날짜 확인)를 마치
 - `issues` · `board` — 정리할 때 맞출 미러.
 - `handoff` · `handoff-unit` — 정리할 때 맞출 handoff 자리.
 - `docs-branch` — to-do를 읽고 정리 커밋을 올릴 브랜치(기본 `main`).
-- `merge` — `session`(기본)이면 병합 대기 단계를 쓰고, `direct`면 쓰지 않는다 → [merge-session](../merge-session/SKILL.md).
+- `merge` — `batch`(기본)이면 병합 대기 단계를 쓰고, `direct`면 쓰지 않는다 → [merge-pr](../merge-pr/SKILL.md).
 - `ops` — 배포·공개 확인 방법. 「완료 기준」에 배포가 없는 프로젝트는 필요 없다.
 - 「완료 기준」 — AGENTS.md 「이 프로젝트만의 규칙」의 한 줄. 단계 판정의 기준이다.

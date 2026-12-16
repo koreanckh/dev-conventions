@@ -27,7 +27,7 @@ TODO_FILE = re.compile(r"^(\d+)-.+\.md$")
 CHECK = re.compile(r"^\s*- \[ \] \*\*확인 (\d{4}-\d{2}-\d{2})\*\*\s*(.*)$")
 TITLE = re.compile(r"^#\s+TODO\s+#?\d+\s*:\s*(.+)$")
 STATUS = re.compile(r"^\s*-\s*\*\*상태:\*\*\s*(\S+)")
-MERGE_WAIT = re.compile(r"PR\s*\[?(#\d+)\]?(?:\([^)]*\))?\s*병합 대기")  # merge-session이 가져갈 PR
+MERGE_WAIT = re.compile(r"PR\s*\[?(#\d+)\]?(?:\([^)]*\))?\s*병합 대기")  # merge-pr이 가져갈 PR
 PRIORITY = re.compile(r"^\s*-\s*\*\*우선순위:\*\*\s*(상|중|하)")
 HOLD = re.compile(
     r"잡음 (\d{1,2})/(\d{1,2}) (\d{1,2}):(\d{2})\s*·\s*([^·|]+?)\s*"
@@ -344,7 +344,7 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
 
     handed = [t for t in todos if t.merge_wait]
     if handed:
-        out.append(f"\n[병합 대기] {len(handed)}건 — 병합 세션 몫이다(merge-session). 병합과 상관없이 할 항목이 남았는지만 본다")
+        out.append(f"\n[병합 대기] {len(handed)}건 — 병합 세션 몫이다(merge-pr). 병합과 상관없이 할 항목이 남았는지만 본다")
         out += [f"  {name(t.num)} · " + " · ".join(p if p.startswith("PR") else f"PR {p}" for p in t.merge_wait)
                 for t in sorted(handed, key=lambda t: t.num)]
 

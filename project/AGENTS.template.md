@@ -27,7 +27,7 @@
 - handoff-unit: <생략 | todo> — 생략하면 브랜치 단위. `todo`면 색인 `handoff.md`(열린 갈래 한 줄씩) + `handoff-<todo번호>.md`, to-do가 닫힐 때 지운다. 이유를 `decisions`에 남긴다
 - docs-branch: main — handoff·to-do 상태·결정 기록은 작업 브랜치가 아니라 이 브랜치에 직접 커밋한다
 - ops: <예: DEPLOY.md> — 배포·운영(선택)
-- merge: <생략 | direct> — 생략하면 `session`: 작업 세션은 PR까지만 올리고 병합할지 묻지 않는다. 병합·배포는 병합 세션이 모아서 한다. `direct`면 작업 세션이 승인을 받아 병합한다
+- merge: <생략 | direct> — 생략하면 `batch`: 작업 세션은 PR까지만 올리고 병합할지 묻지 않는다. 병합·배포는 병합 세션이 모아서 한다. `direct`면 작업 세션이 승인을 받아 병합한다
 - merge-verify: <예: ./scripts/check && ./scripts/e2e> — 합친 결과를 기본 브랜치에 push하기 전에 돌린다(선택 · 없으면 `verify`)
 - commit-types: <예: feat, fix, chore, refactor, style, docs, wip> — 이 저장소에서 쓰는 Conventional Commits type
 - worktree: <생략 | never> — `never`면 이유를 `decisions`에 남긴다
