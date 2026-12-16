@@ -25,6 +25,8 @@ DEFAULTS = {"todo": "docs/to-do/", "handoff": "docs/handoff/", "handoff-unit": "
 PARAM = re.compile(r"^\s*-\s*([a-z][a-z-]*):\s*`?([^\s`]+)`?")
 TODO_FILE = re.compile(r"^(\d+)-.+\.md$")
 CHECK = re.compile(r"^\s*- \[ \] \*\*확인 (\d{4}-\d{2}-\d{2})\*\*\s*(.*)$")
+OPEN = re.compile(r"^\s*- \[ \] (.+)$")
+HUMAN = re.compile(r"^[*~\s]*\(사람\)")  # 에이전트가 할 수 없는 항목
 TITLE = re.compile(r"^#\s+TODO\s+#?\d+\s*:\s*(.+)$")
 STATUS = re.compile(r"^\s*-\s*\*\*상태:\*\*\s*(\S+)")
 MERGE_WAIT = re.compile(r"PR\s*\[?(#\d+)\]?(?:\([^)]*\))?\s*병합 대기")  # merge-pr이 가져갈 PR
@@ -111,6 +113,7 @@ class Todo:
     status: str = ""
     priority: str = ""
     checks: list[tuple[str, int, str]] = field(default_factory=list)  # (날짜, 줄, 설명)
+    open_items: list[str] = field(default_factory=list)  # 지금 할 일 — 날짜 걸린 확인과 (사람) 몫을 뺀 미완 항목
     merge_wait: list[str] = field(default_factory=list)  # 병합 대기 중인 PR
 
     @property
@@ -131,6 +134,8 @@ def parse_todo(num: str, path: str, text: str) -> Todo:
             t.priority = m.group(1)
         elif m := CHECK.match(line):
             t.checks.append((m.group(1), i, m.group(2).strip()))
+        elif (m := OPEN.match(line)) and not HUMAN.match(m.group(1)):
+            t.open_items.append(m.group(1).replace("**", "").strip())
     return t
 
 
@@ -303,6 +308,10 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
             sig.append("이 PC 워크트리")
         return " · ".join(sig)
 
+    def todo_now(t: Todo) -> str:
+        """확인일만 보이면 할 일이 남은 갈래도 기다리는 것처럼 읽힌다 — 수와 첫 항목을 함께 낸다."""
+        return f" · 지금 할 일 {len(t.open_items)}" + (f": {short(t.open_items[0], 60)}" if t.open_items else "")
+
     out = [f"기준: {now:%Y-%m-%d}({WEEKDAY[now.weekday()]}) {now:%H:%M} · {ref} {tip}",
            f"설정: todo={params['todo']} · handoff={params['handoff']} ({params['handoff-unit']} 단위) · docs-branch={base}"]
     out += [f"주의: {n}" for n in notes]
@@ -340,13 +349,14 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
     for t in sorted(active, key=lambda t: t.num):
         nxt = next((c[0] for c in sorted(t.checks)), "")
         sig = signals(t.num)
-        out.append(f"  {name(t.num)}" + (f" · 다음 확인 {nxt}" if nxt else "") + (f"  ← {sig}" if sig else ""))
+        out.append(f"  {name(t.num)}" + (f" · 다음 확인 {nxt}" if nxt else "") + todo_now(t)
+                   + (f"  ← {sig}" if sig else ""))
 
     handed = [t for t in todos if t.merge_wait]
     if handed:
         out.append(f"\n[병합 대기] {len(handed)}건 — 병합 세션 몫이다(merge-pr). 병합과 상관없이 할 항목이 남았는지만 본다")
         out += [f"  {name(t.num)} · " + " · ".join(p if p.startswith("PR") else f"PR {p}" for p in t.merge_wait)
-                for t in sorted(handed, key=lambda t: t.num)]
+                + todo_now(t) for t in sorted(handed, key=lambda t: t.num)]
 
     waiting = [t for t in todos if t.status.startswith("대기") and not t.watch]
     shown = [t for t in waiting if show_all or t.priority in ("상", "중")]

@@ -71,6 +71,17 @@ class ParseTodo(unittest.TestCase):
         self.assertEqual(t.checks, [("2026-12-15", 9, "첫 밤 — 쿼리")])
 
 
+    def test_open_items_skip_dated_checks_and_human_work(self):
+        text = (
+            "# TODO #143: a\n- **상태:** 진행\n"
+            "- [x] 끝난 일\n- [ ] **대항력 판정 규칙:** 전입일 비교\n  - [ ] **확인 2026-12-31** 첫 건 — 방법\n"
+            "- [ ] (사람) 버튼 누르기\n- [ ] **(사람)** 승인\n- [ ] **확인 2026-12-15** (사람) 화면 확인\n"
+            "  - [ ] 하위 할 일\n- 체크박스 아닌 줄\n"
+        )
+        t = brief.parse_todo("143", "x", text)
+        self.assertEqual(t.open_items, ["대항력 판정 규칙: 전입일 비교", "하위 할 일"])
+        self.assertEqual([c[0] for c in t.checks], ["2026-12-31", "2026-12-15"])
+
     def test_merge_wait(self):
         def wait(status):
             return brief.parse_todo("8", "x", f"# TODO #008: a\n- **상태:** {status}\n").merge_wait
@@ -101,9 +112,11 @@ class EndToEnd(unittest.TestCase):
             "AGENTS.md": "## 프로젝트 파라미터\n- todo: docs/to-do/\n- handoff: docs/agent/\n- handoff-unit: todo\n",
             "docs/to-do/010-a.md": "# TODO #010: 갈래 A\n- **상태:** 진행\n- [ ] **확인 2026-12-14** 오늘 볼 것 — 방법\n",
             "docs/to-do/011-b.md": "# TODO #011: 갈래 B\n- **상태:** 진행\n- [ ] **확인 2026-12-20** 나중 — 방법\n",
+            "docs/to-do/015-f.md": "# TODO #015: 갈래 F\n- **상태:** 진행\n- [ ] 화면 만들기\n- [ ] 테스트\n"
+                                   "- [ ] **확인 2026-12-31** 첫 건 — 방법\n",
             "docs/to-do/012-c.md": "# TODO #012: 갈래 C\n- **상태:** 대기\n- **우선순위:** 상 — 이유\n",
             "docs/to-do/013-d.md": "# TODO #013: [관찰] 갈래 D\n- **상태:** 대기\n- **우선순위:** 상\n",
-            "docs/to-do/014-e.md": "# TODO #014: 갈래 E\n- **상태:** 진행 (PR [#70](u) 병합 대기)\n",
+            "docs/to-do/014-e.md": "# TODO #014: 갈래 E\n- **상태:** 진행 (PR [#70](u) 병합 대기)\n- [ ] 2차 화면\n",
             "docs/to-do/done/009-z.md": "# TODO #009: 끝\n- **상태:** 완료\n- [ ] **확인 2026-12-01** 안 보여야 함\n",
             "docs/agent/handoff.md": "| 갈래 | 상태 |\n|---|---|\n| #011 B | 잡음 12/14 08:30 · 세션X · 작업 |\n",
         }
@@ -129,10 +142,13 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("#012 : 갈래 C · 상", out)
         self.assertNotIn("#013 : [관찰] 갈래 D · 상", out)  # 관찰 to-do는 대기 후보가 아니다
         self.assertIn("[병합 대기] 1건", out)
-        self.assertIn("  #014 : 갈래 E · PR #70", out)
+        self.assertIn("  #014 : 갈래 E · PR #70 · 지금 할 일 1: 2차 화면", out)
         active = out.split("[진행 to-do]")[1].split("\n[")[0]
         self.assertNotIn("#014", active)  # PR만 남은 to-do는 할 일 후보 줄에 섞지 않는다
         self.assertIn("#010", active)
+        self.assertIn("#010 : 갈래 A · 다음 확인 2026-12-14 · 지금 할 일 0", active)
+        # 확인일이 멀어도 지금 할 일이 있으면 보인다 — 날짜만 보이면 기다리는 갈래로 읽힌다
+        self.assertIn("#015 : 갈래 F · 다음 확인 2026-12-31 · 지금 할 일 2: 화면 만들기", active)
         self.assertNotIn("#009", out)  # done/으로 간 to-do는 커밋 신호에도 없다
 
     def test_next_day_marker_expires(self):
