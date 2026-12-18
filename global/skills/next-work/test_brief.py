@@ -92,6 +92,18 @@ class ParseTodo(unittest.TestCase):
         self.assertEqual(t.decisions, ["단지 화면 배치 — 추천: 배지 안", "연락처 도메인"])
         self.assertEqual(t.open_items, ["결정에 따라 화면 만들기"])
 
+    def test_optional_decisions_are_kept_apart(self):
+        # 안 정해도 끝나는 결정 — 결정 대기에 남기되 본류 결정과 섞지 않는다(nowhere #083 2026-12-18)
+        text = (
+            "# TODO #083: a\n- **상태:** 진행\n"
+            "- [ ] (결정 · 선택) 운영자 신원 — 추천: 밝히지 않는다\n- [ ] **(결정·선택)** 연락처 도메인\n"
+            "- [ ] (결정) 본류 결정\n- [ ] **확인 2026-12-31** 판정 — 방법\n"
+        )
+        t = brief.parse_todo("083", "x", text)
+        self.assertEqual(t.optional, ["운영자 신원 — 추천: 밝히지 않는다", "연락처 도메인"])
+        self.assertEqual(t.decisions, ["본류 결정"])
+        self.assertEqual(t.open_items, [])
+
     def test_merge_wait(self):
         def wait(status):
             return brief.parse_todo("8", "x", f"# TODO #008: a\n- **상태:** {status}\n").merge_wait
@@ -148,6 +160,8 @@ class EndToEnd(unittest.TestCase):
             "docs/to-do/014-e.md": "# TODO #014: 갈래 E\n- **상태:** 진행 (PR [#70](u) 병합 대기)\n- [ ] 2차 화면\n",
             "docs/to-do/016-g.md": "# TODO #016: 갈래 G\n- **상태:** 진행\n- [ ] (결정) 화면 배치 — 추천: 배지\n"
                                    "- [ ] 배치대로 화면 만들기\n",
+            "docs/to-do/017-h.md": "# TODO #017: 갈래 H\n- **상태:** 진행\n- [ ] (결정 · 선택) 연락처 도메인 — 추천: 맞춘다\n"
+                                   "- [ ] **확인 2026-12-31** 판정 — 방법\n",
             "docs/to-do/done/009-z.md": "# TODO #009: 끝\n- **상태:** 완료\n- [ ] **확인 2026-12-01** 안 보여야 함\n"
                                         "- [ ] (결정) 안 보여야 할 결정\n",
             "docs/agent/handoff.md": "| 갈래 | 상태 |\n|---|---|\n| #011 B | 잡음 12/14 08:30 · 세션X · 작업 |\n"
@@ -185,10 +199,14 @@ class EndToEnd(unittest.TestCase):
         self.assertNotIn("#009 :", out)  # done/으로 간 to-do는 커밋 신호에도 없다
         self.assertNotIn("안 보여야 할 결정", out)
         # 결정 대기는 확인 다음, 할 일 후보보다 앞에 모은다 — to-do의 (결정) 항목과 색인의 「결정 대기:」 줄
-        self.assertLess(out.index("[결정 대기] 2건"), out.index("[진행 to-do]"))
+        self.assertLess(out.index("[결정 대기] 3건"), out.index("[진행 to-do]"))
+        self.assertIn("(선택) 1건은 안 정해도 끝난다", out)
         decided = out.split("[결정 대기]")[1].split("\n[")[0]
         self.assertIn("#016 : 갈래 G · 화면 배치 — 추천: 배지", decided)
         self.assertIn("(색인) #009 지난 판단을 다시 열지", decided)
+        # 선택 결정은 맨 뒤 — 본류 결정과 색인 줄 다음
+        self.assertLess(decided.index("(색인) #009"), decided.index("#017 : 갈래 H · (선택) 연락처 도메인 — 추천: 맞춘다"))
+        self.assertIn("#017 : 갈래 H · 다음 확인 2026-12-31 · 지금 할 일 0 · 선택 결정 1", active)
         # 결정에 막힌 항목은 「지금 할 일」 수에 섞지 않고 따로 센다
         self.assertIn("#016 : 갈래 G · 지금 할 일 1: 배치대로 화면 만들기 · 결정 1", active)
 
