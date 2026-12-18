@@ -32,6 +32,7 @@ HANDOFF_DECIDE = re.compile(r"^\s*-\s*\**결정 대기\s*:\**\s*(.+)$")  # to-do
 TITLE = re.compile(r"^#\s+TODO\s+#?\d+\s*:\s*(.+)$")
 STATUS = re.compile(r"^\s*-\s*\*\*상태:\*\*\s*(\S+)")
 MERGE_WAIT = re.compile(r"PR\s*\[?(#\d+)\]?(?:\([^)]*\))?\s*병합 대기")  # merge-pr이 가져갈 PR
+BUNDLE = re.compile(r"묶음\s*#(\d+)")  # /kickoff로 묶인 to-do — 대표 번호의 브랜치·워크트리가 이 to-do의 신호다
 PRIORITY = re.compile(r"^\s*-\s*\*\*우선순위:\*\*\s*(상|중|하)")
 HOLD = re.compile(
     r"잡음 (\d{1,2})/(\d{1,2}) (\d{1,2}):(\d{2})\s*·\s*([^·|]+?)\s*"
@@ -124,6 +125,7 @@ class Todo:
     open_items: list[str] = field(default_factory=list)  # 지금 할 일 — 날짜 걸린 확인과 (사람)·(결정) 항목을 뺀 미완 항목
     decisions: list[str] = field(default_factory=list)  # (결정) 미완 항목 — 사용자가 정하면 이어서 할 수 있다
     merge_wait: list[str] = field(default_factory=list)  # 병합 대기 중인 PR
+    bundle: str = ""  # 상태 줄의 `묶음 #NNN` — 대표 to-do 번호
 
     @property
     def watch(self) -> bool:
@@ -139,6 +141,8 @@ def parse_todo(num: str, path: str, text: str) -> Todo:
             t.status = m.group(1)
             if "병합 대기" in line:
                 t.merge_wait = MERGE_WAIT.findall(line) or ["PR 번호 없음"]
+            if b := BUNDLE.search(line):
+                t.bundle = norm(b.group(1))
         elif not t.priority and (m := PRIORITY.match(line)):
             t.priority = m.group(1)
         elif m := CHECK.match(line):
@@ -310,7 +314,7 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
         t = by_num.get(num)
         return f"#{num} : {short(t.title, 48)}" if t else f"#{num}"
 
-    def signals(num: str) -> str:
+    def own_signals(num: str) -> str:
         sig = []
         if num in live:
             sig.append("잡음 " + " / ".join(h.label() for h in live[num]))
@@ -322,6 +326,15 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
         if any(w.recent(today) for w in trees.get(num, [])):
             sig.append("이 PC 워크트리")
         return " · ".join(sig)
+
+    def signals(num: str) -> str:
+        """묶인 to-do는 브랜치명에 번호가 없다 — 대표 to-do의 신호를 같이 낸다."""
+        sig = own_signals(num)
+        t = by_num.get(num)
+        lead = t.bundle if t else ""
+        if lead and lead != num and (ls := own_signals(lead)):
+            sig = " · ".join(x for x in (sig, f"묶음 #{lead}: {ls}") if x)
+        return sig
 
     def todo_now(t: Todo) -> str:
         """확인일만 보이면 할 일이 남은 갈래도 기다리는 것처럼 읽힌다 — 수와 첫 항목을 함께 낸다."""
