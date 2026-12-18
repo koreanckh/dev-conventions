@@ -82,6 +82,16 @@ class ParseTodo(unittest.TestCase):
         self.assertEqual(t.open_items, ["대항력 판정 규칙: 전입일 비교", "하위 할 일"])
         self.assertEqual([c[0] for c in t.checks], ["2026-12-31", "2026-12-15"])
 
+    def test_decisions_are_not_work_to_do_now(self):
+        text = (
+            "# TODO #199: a\n- **상태:** 진행\n"
+            "- [ ] (결정) 단지 화면 배치 — 추천: 배지 안\n- [ ] **(결정)** 연락처 도메인\n"
+            "- [ ] 결정에 따라 화면 만들기\n- [x] (결정) 정한 것 — 안 A\n"
+        )
+        t = brief.parse_todo("199", "x", text)
+        self.assertEqual(t.decisions, ["단지 화면 배치 — 추천: 배지 안", "연락처 도메인"])
+        self.assertEqual(t.open_items, ["결정에 따라 화면 만들기"])
+
     def test_merge_wait(self):
         def wait(status):
             return brief.parse_todo("8", "x", f"# TODO #008: a\n- **상태:** {status}\n").merge_wait
@@ -90,6 +100,17 @@ class ParseTodo(unittest.TestCase):
         self.assertEqual(wait("진행 (병합 대기)"), ["PR 번호 없음"])
         self.assertEqual(wait("진행 (PR [#9](u) 병합 12/16)"), [])
         self.assertEqual(wait("진행"), [])
+
+
+class HandoffDecisions(unittest.TestCase):
+    def test_reads_decision_lines_outside_table(self):
+        md = (
+            "| 갈래 | 상태 |\n|---|---|\n| #199 연결 | 결정 대기: 표 안은 읽지 않는다 |\n\n## 사람 몫\n\n"
+            "- #143 정리 SQL\n- 결정 대기: #112 지난 낙찰 붙이기(#091 주소 수위와 충돌).\n"
+            "- **결정 대기:** 보안 권고 처리\n- 결정 대기는 이렇게 적는다(쌍점 없음)\n"
+        )
+        self.assertEqual(brief.handoff_decisions(md),
+                         ["#112 지난 낙찰 붙이기(#091 주소 수위와 충돌).", "보안 권고 처리"])
 
 
 def run(cwd, *args, env=None):
@@ -117,8 +138,12 @@ class EndToEnd(unittest.TestCase):
             "docs/to-do/012-c.md": "# TODO #012: 갈래 C\n- **상태:** 대기\n- **우선순위:** 상 — 이유\n",
             "docs/to-do/013-d.md": "# TODO #013: [관찰] 갈래 D\n- **상태:** 대기\n- **우선순위:** 상\n",
             "docs/to-do/014-e.md": "# TODO #014: 갈래 E\n- **상태:** 진행 (PR [#70](u) 병합 대기)\n- [ ] 2차 화면\n",
-            "docs/to-do/done/009-z.md": "# TODO #009: 끝\n- **상태:** 완료\n- [ ] **확인 2026-12-01** 안 보여야 함\n",
-            "docs/agent/handoff.md": "| 갈래 | 상태 |\n|---|---|\n| #011 B | 잡음 12/14 08:30 · 세션X · 작업 |\n",
+            "docs/to-do/016-g.md": "# TODO #016: 갈래 G\n- **상태:** 진행\n- [ ] (결정) 화면 배치 — 추천: 배지\n"
+                                   "- [ ] 배치대로 화면 만들기\n",
+            "docs/to-do/done/009-z.md": "# TODO #009: 끝\n- **상태:** 완료\n- [ ] **확인 2026-12-01** 안 보여야 함\n"
+                                        "- [ ] (결정) 안 보여야 할 결정\n",
+            "docs/agent/handoff.md": "| 갈래 | 상태 |\n|---|---|\n| #011 B | 잡음 12/14 08:30 · 세션X · 작업 |\n"
+                                     "\n## 사람 몫\n\n- 결정 대기: #009 지난 판단을 다시 열지\n",
         }
         for path, text in files.items():
             f = self.work / path
@@ -149,7 +174,15 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("#010 : 갈래 A · 다음 확인 2026-12-14 · 지금 할 일 0", active)
         # 확인일이 멀어도 지금 할 일이 있으면 보인다 — 날짜만 보이면 기다리는 갈래로 읽힌다
         self.assertIn("#015 : 갈래 F · 다음 확인 2026-12-31 · 지금 할 일 2: 화면 만들기", active)
-        self.assertNotIn("#009", out)  # done/으로 간 to-do는 커밋 신호에도 없다
+        self.assertNotIn("#009 :", out)  # done/으로 간 to-do는 커밋 신호에도 없다
+        self.assertNotIn("안 보여야 할 결정", out)
+        # 결정 대기는 확인 다음, 할 일 후보보다 앞에 모은다 — to-do의 (결정) 항목과 색인의 「결정 대기:」 줄
+        self.assertLess(out.index("[결정 대기] 2건"), out.index("[진행 to-do]"))
+        decided = out.split("[결정 대기]")[1].split("\n[")[0]
+        self.assertIn("#016 : 갈래 G · 화면 배치 — 추천: 배지", decided)
+        self.assertIn("(색인) #009 지난 판단을 다시 열지", decided)
+        # 결정에 막힌 항목은 「지금 할 일」 수에 섞지 않고 따로 센다
+        self.assertIn("#016 : 갈래 G · 지금 할 일 1: 배치대로 화면 만들기 · 결정 1", active)
 
     def test_next_day_marker_expires(self):
         out = brief.build(self.work, datetime(2026, 12, 15, 10, 0), fetch=False, days=14, show_all=False)
