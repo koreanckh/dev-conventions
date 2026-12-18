@@ -28,7 +28,7 @@ TODO_FILE = re.compile(r"^(\d+)-.+\.md$")
 CHECK = re.compile(r"^\s*- \[ \] \*\*확인 (\d{4}-\d{2}-\d{2})\*\*\s*(.*)$")
 OPEN = re.compile(r"^\s*- \[ \] (.+)$")
 HUMAN = re.compile(r"^[*~\s]*\(사람\)")  # 에이전트가 할 수 없는 항목
-DECIDE = re.compile(r"^[*~\s]*\(결정\)[*~\s]*")  # 사용자가 정해야 이어갈 수 있는 항목
+DECIDE = re.compile(r"^[*~\s]*\(결정(\s*·\s*선택)?\)[*~\s]*")  # 사용자가 정해야 이어갈 수 있는 항목 · `(결정 · 선택)`은 안 정해도 끝난다
 HANDOFF_DECIDE = re.compile(r"^\s*-\s*\**결정 대기\s*:\**\s*(.+)$")  # to-do가 없는 결정 — 색인의 「결정 대기: …」 줄
 TITLE = re.compile(r"^#\s+TODO\s+#?\d+\s*:\s*(.+)$")
 STATUS = re.compile(r"^\s*-\s*\*\*상태:\*\*\s*(\S+)")
@@ -125,6 +125,7 @@ class Todo:
     checks: list[tuple[str, int, str]] = field(default_factory=list)  # (날짜, 줄, 설명)
     open_items: list[str] = field(default_factory=list)  # 지금 할 일 — 날짜 걸린 확인과 (사람)·(결정) 항목을 뺀 미완 항목
     decisions: list[str] = field(default_factory=list)  # (결정) 미완 항목 — 사용자가 정하면 이어서 할 수 있다
+    optional: list[str] = field(default_factory=list)  # (결정 · 선택) 미완 항목 — 정하지 않아도 그 to-do는 끝난다
     merge_wait: list[str] = field(default_factory=list)  # 병합 대기 중인 PR
     bundle: str = ""  # 상태 줄의 `묶음 #NNN` — 대표 to-do 번호
 
@@ -151,7 +152,7 @@ def parse_todo(num: str, path: str, text: str) -> Todo:
         elif m := OPEN.match(line):
             item = m.group(1)
             if d := DECIDE.match(item):
-                t.decisions.append(item[d.end():].replace("**", "").strip())
+                (t.optional if d.group(1) else t.decisions).append(item[d.end():].replace("**", "").strip())
             elif not HUMAN.match(item):
                 t.open_items.append(item.replace("**", "").strip())
     return t
@@ -340,7 +341,8 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
     def todo_now(t: Todo) -> str:
         """확인일만 보이면 할 일이 남은 갈래도 기다리는 것처럼 읽힌다 — 수와 첫 항목을 함께 낸다."""
         return (f" · 지금 할 일 {len(t.open_items)}" + (f": {short(t.open_items[0], 60)}" if t.open_items else "")
-                + (f" · 결정 {len(t.decisions)}" if t.decisions else ""))
+                + (f" · 결정 {len(t.decisions)}" if t.decisions else "")
+                + (f" · 선택 결정 {len(t.optional)}" if t.optional else ""))
 
     out = [f"기준: {now:%Y-%m-%d}({WEEKDAY[now.weekday()]}) {now:%H:%M} · {ref} {tip}",
            f"설정: todo={params['todo']} · handoff={params['handoff']} ({params['handoff-unit']} 단위) · docs-branch={base}"]
@@ -367,11 +369,16 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
     loose = [("색인", d) for d in handoff_decisions(index_md)] if params["handoff-unit"] == "todo" else [
         (Path(f).name, d) for f in handoff_files(git, ref, params["handoff"])
         for d in handoff_decisions(git.show(ref, f) or "")]
-    out.append(f"\n[결정 대기] {len(decided) + len(loose)}건 — 사용자가 정하면 이어서 할 수 있다. 결정마다 추천안을 붙여 낸다")
+    # 선택 결정은 맨 뒤다 — 정하지 않아도 끝나는 결정을 1순위로 올리면 개발할 것 없는 to-do를 잡는다(nowhere #083)
+    optional = [(t, d) for t in todos for d in t.optional]
+    out.append(f"\n[결정 대기] {len(decided) + len(loose) + len(optional)}건 — 사용자가 정하면 이어서 할 수 있다. 결정마다 추천안을 붙여 낸다"
+               + (f" · (선택) {len(optional)}건은 안 정해도 끝난다 — 추천 1순위로 올리지 않는다" if optional else ""))
     for t, d in sorted(decided, key=lambda x: x[0].num):
         sig = signals(t.num)
         out.append(f"  {name(t.num)} · {short(d, 90)}" + (f"  ← {sig}" if sig else ""))
     out += [f"  ({src}) {short(d, 110)}" for src, d in loose]
+    for t, d in sorted(optional, key=lambda x: x[0].num):
+        out.append(f"  {name(t.num)} · (선택) {short(d, 85)}")
 
     if params["handoff-unit"] == "todo":
         out.append(f"\n[잡음 — 유효] {sum(map(len, live.values()))}건")
