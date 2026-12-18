@@ -27,6 +27,8 @@ TODO_FILE = re.compile(r"^(\d+)-.+\.md$")
 CHECK = re.compile(r"^\s*- \[ \] \*\*확인 (\d{4}-\d{2}-\d{2})\*\*\s*(.*)$")
 OPEN = re.compile(r"^\s*- \[ \] (.+)$")
 HUMAN = re.compile(r"^[*~\s]*\(사람\)")  # 에이전트가 할 수 없는 항목
+DECIDE = re.compile(r"^[*~\s]*\(결정\)[*~\s]*")  # 사용자가 정해야 이어갈 수 있는 항목
+HANDOFF_DECIDE = re.compile(r"^\s*-\s*\**결정 대기\s*:\**\s*(.+)$")  # to-do가 없는 결정 — 색인의 「결정 대기: …」 줄
 TITLE = re.compile(r"^#\s+TODO\s+#?\d+\s*:\s*(.+)$")
 STATUS = re.compile(r"^\s*-\s*\*\*상태:\*\*\s*(\S+)")
 MERGE_WAIT = re.compile(r"PR\s*\[?(#\d+)\]?(?:\([^)]*\))?\s*병합 대기")  # merge-pr이 가져갈 PR
@@ -101,6 +103,12 @@ def parse_holds(index_md: str, now: datetime) -> list[Hold]:
     return holds
 
 
+def handoff_decisions(md: str) -> list[str]:
+    """색인(또는 handoff 파일)에서 표 밖의 「결정 대기: …」 줄. 표 칸 안의 글은 갈래 상태라 읽지 않는다."""
+    return [m.group(1).strip() for line in md.splitlines()
+            if not line.startswith("|") and (m := HANDOFF_DECIDE.match(line))]
+
+
 def norm(num: str) -> str:
     return num.lstrip("0").zfill(3)
 
@@ -113,7 +121,8 @@ class Todo:
     status: str = ""
     priority: str = ""
     checks: list[tuple[str, int, str]] = field(default_factory=list)  # (날짜, 줄, 설명)
-    open_items: list[str] = field(default_factory=list)  # 지금 할 일 — 날짜 걸린 확인과 (사람) 몫을 뺀 미완 항목
+    open_items: list[str] = field(default_factory=list)  # 지금 할 일 — 날짜 걸린 확인과 (사람)·(결정) 항목을 뺀 미완 항목
+    decisions: list[str] = field(default_factory=list)  # (결정) 미완 항목 — 사용자가 정하면 이어서 할 수 있다
     merge_wait: list[str] = field(default_factory=list)  # 병합 대기 중인 PR
 
     @property
@@ -134,8 +143,12 @@ def parse_todo(num: str, path: str, text: str) -> Todo:
             t.priority = m.group(1)
         elif m := CHECK.match(line):
             t.checks.append((m.group(1), i, m.group(2).strip()))
-        elif (m := OPEN.match(line)) and not HUMAN.match(m.group(1)):
-            t.open_items.append(m.group(1).replace("**", "").strip())
+        elif m := OPEN.match(line):
+            item = m.group(1)
+            if d := DECIDE.match(item):
+                t.decisions.append(item[d.end():].replace("**", "").strip())
+            elif not HUMAN.match(item):
+                t.open_items.append(item.replace("**", "").strip())
     return t
 
 
@@ -234,12 +247,14 @@ def worktrees(git: Git) -> dict[str, list[Work]]:
     return found
 
 
+def handoff_files(git: Git, ref: str, handoff_dir: str) -> list[str]:
+    return [n for n in git("ls-tree", "--name-only", ref, handoff_dir).split() if n.endswith(".md")]
+
+
 def branch_handoffs(git: Git, ref: str, handoff_dir: str) -> list[tuple[str, str, str]]:
     """브랜치 단위 handoff 파일마다 (파일, 갱신, 다음 한 수)."""
     rows = []
-    for name in git("ls-tree", "--name-only", ref, handoff_dir).split():
-        if not name.endswith(".md"):
-            continue
+    for name in handoff_files(git, ref, handoff_dir):
         text = git.show(ref, name) or ""
         upd = next((ln.split(":**", 1)[-1].strip() for ln in text.splitlines() if "**갱신:**" in ln), "")
         nxt = ""
@@ -280,8 +295,8 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
     todos = read_todos(git, ref, params["todo"])
     by_num = {t.num: t for t in todos}
     today = now.date()
-    holds = parse_holds(git.show(ref, params["handoff"] + "handoff.md") or "", now) \
-        if params["handoff-unit"] == "todo" else []
+    index_md = (git.show(ref, params["handoff"] + "handoff.md") or "") if params["handoff-unit"] == "todo" else ""
+    holds = parse_holds(index_md, now) if index_md else []
     live: dict[str, list[Hold]] = {}
     for h in holds:
         if not h.expired(now):
@@ -310,7 +325,8 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
 
     def todo_now(t: Todo) -> str:
         """확인일만 보이면 할 일이 남은 갈래도 기다리는 것처럼 읽힌다 — 수와 첫 항목을 함께 낸다."""
-        return f" · 지금 할 일 {len(t.open_items)}" + (f": {short(t.open_items[0], 60)}" if t.open_items else "")
+        return (f" · 지금 할 일 {len(t.open_items)}" + (f": {short(t.open_items[0], 60)}" if t.open_items else "")
+                + (f" · 결정 {len(t.decisions)}" if t.decisions else ""))
 
     out = [f"기준: {now:%Y-%m-%d}({WEEKDAY[now.weekday()]}) {now:%H:%M} · {ref} {tip}",
            f"설정: todo={params['todo']} · handoff={params['handoff']} ({params['handoff-unit']} 단위) · docs-branch={base}"]
@@ -331,6 +347,17 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
     later = [c for c in checks if c[0] > until]
     if later:
         out.append(f"  (그 뒤 {len(later)}건 — 가장 가까운 {later[0][0]})")
+
+    # 결정 대기는 확인 다음 자리다 — 정해지면 이어서 개발할 수 있어 새 to-do 착수보다 앞선다
+    decided = [(t, d) for t in todos for d in t.decisions]
+    loose = [("색인", d) for d in handoff_decisions(index_md)] if params["handoff-unit"] == "todo" else [
+        (Path(f).name, d) for f in handoff_files(git, ref, params["handoff"])
+        for d in handoff_decisions(git.show(ref, f) or "")]
+    out.append(f"\n[결정 대기] {len(decided) + len(loose)}건 — 사용자가 정하면 이어서 할 수 있다. 결정마다 추천안을 붙여 낸다")
+    for t, d in sorted(decided, key=lambda x: x[0].num):
+        sig = signals(t.num)
+        out.append(f"  {name(t.num)} · {short(d, 90)}" + (f"  ← {sig}" if sig else ""))
+    out += [f"  ({src}) {short(d, 110)}" for src, d in loose]
 
     if params["handoff-unit"] == "todo":
         out.append(f"\n[잡음 — 유효] {sum(map(len, live.values()))}건")
