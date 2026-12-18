@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """다음 할 일을 고르기 전에 볼 상태를 한 번에 모은다 — next-work skill.
 
-`docs-branch`(기본 main)를 fetch해 원격 기준으로 읽는다. 공용 clone의 체크아웃·스테이징을 믿지 않는다.
+원격을 통째로 fetch해 `docs-branch`(기본 main) 기준으로 읽는다. 공용 clone의 체크아웃·스테이징을 믿지 않는다.
+브랜치까지 받는 것은 다른 PC가 push한 작업 브랜치도 「잡고 있음」 신호로 보이게 하려는 것이다.
 저장하지 않고 매번 뽑는다. 읽기만 하고 아무것도 쓰지 않는다.
 
   python3 brief.py                 지금 폴더의 저장소
@@ -284,7 +285,7 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
     notes = []
     if fetch:
         try:
-            git("fetch", "-q", "origin", base, timeout=30)
+            git("fetch", "-q", "--prune", "origin", timeout=60)  # 작업 브랜치 신호도 원격 최신이어야 한다
         except (RuntimeError, subprocess.TimeoutExpired) as e:
             notes.append(f"fetch 실패 — 마지막으로 받은 {ref}로 본다 ({short(str(e), 80)})")
     # AGENTS.md도 원격 기준이 정본이다(로컬이 뒤처졌을 수 있다)
@@ -395,8 +396,10 @@ def build(repo: Path, now: datetime, fetch: bool, days: int, show_all: bool) -> 
     handed = [t for t in todos if t.merge_wait]
     if handed:
         out.append(f"\n[병합 대기] {len(handed)}건 — 병합 세션 몫이다(merge-pr). 병합과 상관없이 할 항목이 남았는지만 본다")
+        # PR을 올린 뒤에도 남은 항목을 이어 가는 세션이 있을 수 있다 — 신호를 같이 낸다
         out += [f"  {name(t.num)} · " + " · ".join(p if p.startswith("PR") else f"PR {p}" for p in t.merge_wait)
-                + todo_now(t) for t in sorted(handed, key=lambda t: t.num)]
+                + todo_now(t) + (f"  ← {sig}" if (sig := signals(t.num)) else "")
+                for t in sorted(handed, key=lambda t: t.num)]
 
     waiting = [t for t in todos if t.status.startswith("대기") and not t.watch]
     shown = [t for t in waiting if show_all or t.priority in ("상", "중")]

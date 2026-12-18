@@ -192,25 +192,33 @@ class EndToEnd(unittest.TestCase):
         # 결정에 막힌 항목은 「지금 할 일」 수에 섞지 않고 따로 센다
         self.assertIn("#016 : 갈래 G · 지금 할 일 1: 배치대로 화면 만들기 · 결정 1", active)
 
-    def test_bundled_todo_shows_lead_branch(self):
-        """묶인 to-do는 브랜치명에 번호가 없어도 대표 브랜치 신호로 「잡힘」이 보인다."""
+    def test_bundled_todo_shows_lead_branch_pushed_elsewhere(self):
+        """묶인 to-do는 브랜치명에 번호가 없어도 대표 브랜치 신호로 「잡힘」이 보인다.
+        브랜치는 다른 clone(다른 PC)이 push한다 — fetch가 docs-branch만 받으면 안 보인다."""
         files = {"docs/to-do/017-h.md": "# TODO #017: 대표\n- **상태:** 진행 (묶음 #017)\n- [ ] 대표 할 일\n",
-                 "docs/to-do/018-i.md": "# TODO #018: 묶인 것\n- **상태:** 진행 (묶음 #017)\n- [ ] 묶인 할 일\n"}
+                 "docs/to-do/018-i.md": "# TODO #018: 묶인 것\n- **상태:** 진행 (묶음 #017)\n- [ ] 묶인 할 일\n",
+                 "docs/to-do/019-j.md": "# TODO #019: DB 먼저 낸 것\n"
+                                        "- **상태:** 진행 (묶음 #017 · PR [#80](u) 병합 대기 — DB 먼저)\n- [ ] 화면\n"}
         for path, text in files.items():
             (self.work / path).write_text(text, "utf-8")
         run(self.work, "git", "add", ".", env=self.env)
         run(self.work, "git", "commit", "-q", "-m", "docs: 묶음", env=self.env)
         run(self.work, "git", "push", "-q", "origin", "main", env=self.env)
-        run(self.work, "git", "switch", "-q", "-c", "todo/017-bundle", env=self.env)
-        (self.work / "plan.md").write_text("계획 골격\n", "utf-8")
-        run(self.work, "git", "add", "plan.md", env=self.env)
-        run(self.work, "git", "commit", "-q", "-m", "docs: 계획 골격", env=self.env)
-        run(self.work, "git", "push", "-q", "origin", "todo/017-bundle", env=self.env)
-        run(self.work, "git", "switch", "-q", "main", env=self.env)
+        root = Path(self.tmp.name)
+        run(root, "git", "clone", "-q", "origin.git", "other", env=self.env)
+        other = root / "other"
+        run(other, "git", "switch", "-q", "-c", "todo/017-bundle", env=self.env)
+        (other / "plan.md").write_text("계획 골격\n", "utf-8")
+        run(other, "git", "add", "plan.md", env=self.env)
+        run(other, "git", "commit", "-q", "-m", "docs: 계획 골격", env=self.env)
+        run(other, "git", "push", "-q", "origin", "todo/017-bundle", env=self.env)
         out = brief.build(self.work, datetime(2026, 12, 15, 10, 0), fetch=True, days=14, show_all=False)
         active = out.split("[진행 to-do]")[1].split("\n[")[0]
         self.assertIn("#017 : 대표 · 지금 할 일 1: 대표 할 일  ← 브랜치 1", active)
         self.assertIn("#018 : 묶인 것 · 지금 할 일 1: 묶인 할 일  ← 묶음 #017: 브랜치 1", active)
+        handed = out.split("[병합 대기]")[1].split("\n[")[0]
+        # PR을 먼저 낸 to-do도 개발이 이어지는 중이면 신호가 보인다
+        self.assertIn("#019 : DB 먼저 낸 것 · PR #80 · 지금 할 일 1: 화면  ← 묶음 #017: 브랜치 1", handed)
 
     def test_next_day_marker_expires(self):
         out = brief.build(self.work, datetime(2026, 12, 15, 10, 0), fetch=False, days=14, show_all=False)
