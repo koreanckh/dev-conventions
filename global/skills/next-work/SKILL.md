@@ -1,60 +1,60 @@
 ---
 name: next-work
-description: 세션을 시작해 이어서 할 일을 고를 때, 「다음 할 일·이어서 할 작업·추천해줘·트래킹할 거 있나·handoff나 todo 봐줘」를 받았을 때, 또는 to-do 하나를 추적·닫기로 마무리한 뒤 다음 갈래를 고를 때 — 열린 to-do·날짜 걸린 확인·결정 대기·다른 세션의 잡음 표시를 한 번에 모아 하나를 추천한다
+description: When starting a session and choosing what to continue, when asked 「다음 할 일·이어서 할 작업·추천해줘·트래킹할 거 있나·handoff나 todo 봐줘」, or when choosing the next track after wrapping up a to-do as 추적 or 닫기 — gathers open to-dos, dated checks, pending decisions, and other sessions' claim marks in one go and recommends one
 ---
 
-# 다음 할 일 고르기
+# Choosing the next task
 
-to-do 기반 저장소에서 세션을 시작하거나 한 갈래를 마친 뒤, 다음 갈래를 고르는 절차다. 상태 모으기는 이 폴더의 `brief.py`가 한다. 손으로 모으면 할 때마다 방법이 달라졌기 때문이다(nowhere, 2026-12-06~13).
-- 같은 요청이 15번 있었고, 그때마다 도구를 6~12번 불렀다.
-- 날짜 확인은 프로젝트 스크립트와 `git grep`을 번갈아 썼다.
-- 같은 PC 세션 목록을 건너뛴 적이 있다.
-- 잡음 표시 대신 커밋 시각으로 판단한 적이 있다.
-- 다른 세션이 잡은 갈래를 추천해 사용자에게 지적받았다.
+The procedure for choosing the next track in a to-do-based repository, when starting a session or after finishing a track. `brief.py` in this folder gathers the state, because the method differed every time it was gathered by hand (nowhere, 2026-12-06~13).
+- The same request came 15 times, and each time took 6–12 tool calls.
+- Date checks alternated between a project script and `git grep`.
+- The session list of the same PC was skipped at times.
+- Commit times were used for the judgement instead of claim marks at times.
+- A track held by another session was recommended, and the user pointed it out.
 
-경로와 단위는 `todo`·`handoff`·`handoff-unit`·`docs-branch` 파라미터로 읽는다. 갈래 하나의 단계 판정과 정리는 → [todo-stage](../todo-stage/SKILL.md). 잡음 표시를 찍고 지우는 규칙은 → [작업 인계](../handoff/SKILL.md).
+Paths and units are read from the `todo`·`handoff`·`handoff-unit`·`docs-branch` parameters. For judging and cleaning up a single track's stage → [todo-stage](../todo-stage/SKILL.md). For the rules on putting on and removing claim marks → [handoff](../handoff/SKILL.md).
 
-## 원칙
+## Principles
 
-- **모으기는 스크립트로, 판단은 에이전트가 한다.** `brief.py` 출력은 근거 자료다. 사용자에게 그대로 붙이지 않는다.
-- **하나를 추천한다.** 후보만 늘어놓고 고르게 하지 않는다(nowhere 2026-12-05 「일일이 선택해서 할거면 뭐 하러 ai를 써」). 차선은 한 줄로만 적는다.
-- **같이 할 to-do가 보이면 한 줄로 알린다.** 추천한 to-do와 같은 파일·같은 설계를 건드리는 to-do가 이미 읽은 것 중에 있으면 `같이 볼 것`에 적는다. 찾으려고 더 읽지는 않는다 — 묶을지는 사용자가 `/kickoff #NNN`으로 부를 때 정한다(→ [kickoff](../kickoff/SKILL.md)).
-- **`/kickoff` 묶음은 kickoff로 이어 가게 한다.** 상태 줄에 `묶음 #NNN`이 있는 to-do를 추천하면 첫 단계는 「`/kickoff #NNN`으로 이어 간다」다. 그 절차는 사용자가 명령을 입력해야 열린다. 모른 채 이으면 대표 하나만 PR과 `병합 대기`에 들어가고 넣은 to-do가 빠진다.
-- **결정 대기가 새 착수보다 앞선다.** 사용자가 정하면 이어서 개발하거나 끝낼 수 있는 갈래는, 대기 to-do를 새로 시작하는 것보다 먼저 올린다. 결정마다 에이전트의 추천안과 근거를 붙여 낸다 — 추천을 붙인 결정은 「고르게 하는 것」이 아니다. 진행 갈래에 지금 할 일이 없다고 곧장 대기 to-do로 넘어가지 않는다(nowhere 2026-12-18: 결정 하나면 이어서 할 수 있던 #199를 「결정 대기」 칸으로 밀고 대기 #054를 추천했다 — 「결정 대기부터 해야 할 것 같은데 새로운 것만 하길래」).
-- **앞세우는 결정은 정하면 그 to-do가 끝나거나 본류 개발이 이어지는 결정이다.** `(결정 · 선택)` 항목, 본문이 「선택」·「범위 밖」으로 적었거나 원인·목표 후보에서 내린 결정, 정해도 그 to-do의 완료 조건이 바뀌지 않는 결정은 「결정 대기」에 한 줄로만 두고 추천 1순위로 올리지 않는다.
-  - 결정에 붙은 추천안은 다른 세션이 단 것이라도 그대로 옮기지 않는다. 그 to-do 본문의 판정·범위와 맞는지, 근거가 이미 지나지 않았는지 본다. 다른 to-do에서 온 근거는 그 번호를 밝힌다.
-  - nowhere #083(2026-12-18): 본문이 「선택 항목 · 원인 후보에서 내린다」로 적은 결정 둘을 1순위로 올리고, 이미 끝난 애드센스 승인을 근거로 붙였다. `/kickoff`까지 가서 그만뒀다.
-- **겹치는 갈래는 지우지 말고 근거와 함께 보인다.** 잡음 표시가 유효하면 그 세션 몫이다. 표시가 없어도 오늘 커밋·최근 브랜치·워크트리가 있으면 「다른 세션 몫으로 보임」으로 적는다. 판단은 사용자가 한다.
-- **병합 대기인 to-do는 할 일 후보가 아니다.** PR을 병합하는 것은 병합 세션 몫이다 → [merge-pr](../merge-pr/SKILL.md). 병합과 상관없이 할 미완 항목이 있으면 그 항목만 후보로 본다. 그 줄에 신호(`←`)가 있으면 그 항목을 이어 가는 세션이 있는 것이니 「다른 세션 몫으로 보임」으로 적는다. 대기가 쌓였으면(3건 이상이거나 이틀 넘은 것) 추천 아래에 「병합 세션을 열 때」라고 한 줄 알린다.
-- **추적만 남은 갈래는 할 일 후보가 아니다.** 다음 확인일이 미래이고 지금 할 미완 항목이 없는 to-do는 확인일 한 줄로만 보인다. `[관찰]` to-do도 점검일에만 뜬다.
-- **확인일이 있다는 이유만으로 빼지 않는다.** 확인을 기다리는 일과 지금 할 일이 한 to-do에 같이 있을 수 있다. 빼려면 본문을 읽고, 뺀 것과 이유를 답에 적는다. 안 읽었으면 안 읽었다고 적는다(nowhere 2026-12-14~16: 추천 9번 중 7번이 #143의 남은 개발을 읽지 않았고, 뺐다고 밝힌 답은 1번이었다).
+- **The script gathers, the agent judges.** `brief.py` output is source material. Do not paste it to the user as is.
+- **Recommend one.** Do not just list candidates and make the user choose (nowhere 2026-12-05 「일일이 선택해서 할거면 뭐 하러 ai를 써」). Write the runner-up in one line only.
+- **If you see to-dos worth doing together, say so in one line.** If, among what you have already read, there is a to-do touching the same files or the same design as the recommended one, write it under `같이 볼 것`. Do not read more in order to find one — whether to bundle is decided when the user calls `/kickoff #NNN` (→ [kickoff](../kickoff/SKILL.md)).
+- **Continue a `/kickoff` bundle through kickoff.** When recommending a to-do whose status line has `묶음 #NNN`, the first step is 「`/kickoff #NNN`으로 이어 간다」. That procedure opens only when the user types the command. Continue without knowing this and only the lead to-do gets into the PR and `병합 대기`, while the added to-dos drop out.
+- **Pending decisions come before starting something new.** A track that can be developed further or finished once the user decides goes above starting a waiting to-do. Present each decision with the agent's recommendation and its grounds — a decision with a recommendation attached is not "making the user choose". Do not jump straight to waiting to-dos just because the in-progress tracks have nothing to do now (nowhere 2026-12-18: #199 could have continued with a single decision, but it was pushed into the 「결정 대기」 section and the waiting #054 was recommended — 「결정 대기부터 해야 할 것 같은데 새로운 것만 하길래」).
+- **The decisions to put first are those that, once made, finish the to-do or let its main development continue.** `(결정 · 선택)` items, decisions the body marks as 「선택」 or 「범위 밖」 or that were dropped from the cause/goal candidates, and decisions that do not change the to-do's completion conditions get only one line under 「결정 대기」 and are not raised to the top recommendation.
+  - Do not copy a recommendation attached to a decision as is, even if another session wrote it. Check that it fits the verdict and scope in that to-do's body and that its grounds have not already expired. For grounds that come from another to-do, state its number.
+  - nowhere #083 (2026-12-18): two decisions the body described as 「선택 항목 · 원인 후보에서 내린다」 were raised to the top, with an AdSense approval that was already over as grounds. It went as far as `/kickoff` and was then abandoned.
+- **Do not drop overlapping tracks; show them with the evidence.** If the claim mark is valid, the track belongs to that session. Even without a mark, if there are commits today, a recent branch, or a worktree, write 「다른 세션 몫으로 보임」. The user decides.
+- **A to-do waiting for merge is not a candidate.** Merging the PR is the merge session's job → [merge-pr](../merge-pr/SKILL.md). If it has open items to do regardless of the merge, treat only those items as candidates. If that line has a signal (`←`), a session is continuing that item, so write 「다른 세션 몫으로 보임」. If waiting PRs have piled up (3 or more, or older than two days), add one line below the recommendation: 「병합 세션을 열 때」.
+- **A track with only tracking left is not a candidate.** A to-do whose next check date is in the future and that has no open item to do now is shown only as one line with its check date. `[관찰]` to-dos also appear only on their check date.
+- **Do not exclude something only because it has a check date.** Waiting for a check and work to do now can coexist in one to-do. To exclude it, read the body, and write what you excluded and why in the answer. If you did not read it, say so (nowhere 2026-12-14~16: 7 of 9 recommendations did not read the remaining development in #143, and only 1 answer said it had been excluded).
 
-## 순서
+## Order
 
-1. 저장소 루트에서 `python3 <이 skill 폴더>/brief.py`를 돌린다.
-   - 원격을 통째로 fetch한 뒤 `origin/<docs-branch>` 기준으로 읽는다. 지금 체크아웃과 상관없다. 브랜치까지 받는 것은 다른 PC가 push한 작업 브랜치도 신호로 보이게 하려는 것이다.
-   - 다른 저장소를 볼 때는 `--repo <경로>`를 쓴다.
-   - 출력: 지났거나 오늘인 확인 · 14일 안 확인 · 결정 대기(to-do의 `(결정)` 항목 · handoff의 표 밖 `결정 대기:` 줄 · `(결정 · 선택)`은 `(선택)`을 붙여 맨 뒤) · 잡음 표시(유효·만료) · 진행 to-do와 그 「지금 할 일」 수·첫 항목·결정 수·신호(상태 줄에 `묶음 #NNN`이 있으면 대표 to-do의 신호를 같이 낸다 — `/kickoff`로 묶인 to-do는 브랜치명에 번호가 없다) · 병합 대기 PR · 대기 상·중 · 최근 2일 안의 병합 안 된 브랜치와 이 PC 워크트리.
-2. 같은 PC의 실행 중 세션 목록(Claude Code면 `ListAgents`)에서 후보 갈래 이름의 세션이 busy인지 본다. 표시를 지웠다 다시 찍는 틈을 거르기 위해서다. 다른 PC 세션은 1번 신호에만 나타난다.
-3. 후보를 추린다.
-   - **지났거나 오늘인 확인**이 가장 앞이다. 신호(`←`)가 없으면 비어 있는 것이다. `(사람)` 줄은 사람 몫으로 따로 적는다.
-   - 그다음 **결정 대기**, **진행 to-do 중 지금 할 미완 항목이 있는 것**, 마지막이 **대기 상·중**이다.
-   - **결정 대기는 [결정 대기] 칸만 보지 않는다.** 미완 항목을 읽다가 사용자 결정에 막힌 것(하위 줄의 「사용자 결정 대기」 같은 글)을 찾으면 같이 올리고, 그 to-do에 `(결정)` 표시가 없으면 달아 둔다 — 정하지 않아도 그 to-do가 끝나면 `(결정 · 선택)`(→ [todo-workflow](../todo-workflow/SKILL.md)). 결정마다 정할 것 · 안 · 추천과 근거를 모은다(시안 링크가 있으면 링크).
-   - **「지금 할 일」이 1건 이상인 진행 to-do는 미완 항목을 모두 읽는다.** 잡음이 유효한 것만 빼도 된다. 대기 to-do는 앞쪽 2~3개만 읽는다.
-     - 본문 전체가 아니라 미완 줄과 그 아래 몇 줄이면 된다: `git show origin/<docs-branch>:<to-do 경로> | grep -n -A3 -- '- \[ \]'`
-     - 지금 할 수 있는지, 다른 갈래나 확인일을 정말 기다리는지 본다. 색인이 「12/31 확인 → 개발」처럼 한 줄로 이어 적었어도, 본문에 기다릴 이유가 없으면 지금 할 일이다.
-     - 「지금 할 일」 수는 체크박스만 센다. 이미 끝났거나 접은 항목이 섞일 수 있으니 수만 보고 추천하지도 않는다.
-   - 색인·handoff의 `다음 한 수`가 이 갈래를 기다리는지도 본다(「X 측정 뒤 배포」처럼).
-4. 하나를 고른다. 순서는 이렇다.
-   - 놓치면 데이터가 사라지거나 판정이 밀리는 오늘 확인
-   - 사용자가 정하거나 승인하면 끝나거나 이어서 개발할 수 있는 것(병합은 빼고). 결정이면 추천안을 붙인다
-   - 효과가 큰 것 — 진행 갈래와 대기 to-do를 **같은 기준**(닿는 조회 · 영향 범위 · 먼저 넘어야 할 관문 · 크기)으로 견준다. to-do의 우선순위 글자는 등록 때 붙인 것이라 그것만으로 「효과가 크다」고 쓰지 않는다. 대기 to-do를 고르면 진행 갈래보다 나은 근거를 「왜 지금」에 적는다
-   - 오래 고민했으면 추천 직전에 `brief.py`를 다시 돌린다.
-5. 사용자가 고르거나 추천대로 시작하면, 그 즉시 잡음 표시를 찍어 `docs-branch`에 push한다. 브랜치 단위 저장소라면 작업 브랜치를 만들어 바로 push한다. 찍기 전까지는 다른 세션이 같은 갈래를 고를 수 있다.
+1. Run `python3 <이 skill 폴더>/brief.py` at the repository root.
+   - It fetches the whole remote and then reads as of `origin/<docs-branch>`, regardless of the current checkout. It fetches branches as well so that work branches pushed from another PC also show up as signals.
+   - To look at another repository, use `--repo <경로>`.
+   - Output: checks that are past or today · checks within 14 days · pending decisions (`(결정)` items in to-dos · `결정 대기:` lines outside the table in the handoff · `(결정 · 선택)` at the very end with `(선택)`) · claim marks (valid, expired) · in-progress to-dos with their count of 「지금 할 일」, first item, number of decisions, and signals (if the status line has `묶음 #NNN`, the lead to-do's signals are shown too — to-dos bundled by `/kickoff` have no number in the branch name) · PRs waiting for merge · waiting to-dos of priority 상·중 · unmerged branches from the last 2 days and worktrees on this PC.
+2. In the list of running sessions on the same PC (`ListAgents` in Claude Code), check whether a session named after a candidate track is busy. This filters out the gap between removing a mark and putting it on again. Sessions on other PCs show up only in the signals of step 1.
+3. Narrow down the candidates.
+   - **Checks that are past or today** come first. Without a signal (`←`) they are free. List `(사람)` lines separately as a person's job.
+   - Next are **pending decisions**, then **in-progress to-dos with open items to do now**, and last **waiting to-dos of priority 상·중**.
+   - **For pending decisions, do not look only at the [결정 대기] section.** If, while reading open items, you find one blocked on the user's decision (text such as 「사용자 결정 대기」 in a sub-line), raise it too, and if that to-do has no `(결정)` mark, add one — `(결정 · 선택)` if the to-do can finish without it (→ [todo-workflow](../todo-workflow/SKILL.md)). For each decision gather what to decide · the options · the recommendation and its grounds (and the link, if there is a mockup link).
+   - **For in-progress to-dos with 1 or more 「지금 할 일」, read all the open items.** You may leave out only those with a valid claim. For waiting to-dos read only the first 2–3.
+     - The open lines and a few lines below them are enough, not the whole body: `git show origin/<docs-branch>:<to-do 경로> | grep -n -A3 -- '- \[ \]'`
+     - Check whether it can be done now and whether it really waits for another track or a check date. Even if the index strings it together in one line, like 「12/31 확인 → 개발」, it is work to do now if the body gives no reason to wait.
+     - The 「지금 할 일」 count counts only checkboxes. It may include items already finished or dropped, so do not recommend from the count alone either.
+   - Also check whether `다음 한 수` in the index or handoffs is waiting for this track (as in 「X 측정 뒤 배포」).
+4. Choose one, in this order.
+   - A check due today that would lose data or delay a verdict if missed
+   - Something that finishes, or can be developed further, once the user decides or approves (excluding merges). If it is a decision, attach a recommendation
+   - Something with a large effect — compare in-progress tracks and waiting to-dos by **the same criteria** (traffic reached · scope of impact · gates to clear first · size). The priority letter on a to-do was attached at registration, so do not write 「효과가 크다」 from it alone. If you choose a waiting to-do, write in 「왜 지금」 why it beats the in-progress tracks
+   - If you deliberated for a long time, run `brief.py` again right before recommending.
+5. When the user chooses or starts as recommended, immediately put on the claim mark and push it to `docs-branch`. In a branch-unit repository, create the work branch and push it right away. Until you mark it, another session can choose the same track.
 
-## 답 형식
+## Answer format
 
-맨 위가 추천이다. 각 줄은 `#NNN : 제목`으로 시작한다. 비어 있는 칸은 「없음」 한 단어로 쓴다.
+The recommendation is at the very top. Each line starts with `#NNN : 제목`. For an empty section write the single word 「없음」.
 
 ```
 **추천: #NNN : 제목**
@@ -70,20 +70,20 @@ to-do 기반 저장소에서 세션을 시작하거나 한 갈래를 마친 뒤,
 **뺀 것** — #NNN : 제목 — <지금 못 하는 이유> (할 일이 남았는데 위 칸에 없는 진행 to-do 전부 · 이유가 같으면 한 줄로 묶는다 · 안 읽은 것은 「안 읽음」)
 ```
 
-## 주의 / 알려진 불일치
+## Cautions / known inconsistencies
 
-- **`brief.py`가 못 보는 것이 있다.**
-  - 다른 PC의 워크트리와 세션 목록
-  - PR 상태: squash로 병합하는 저장소에선 병합된 브랜치도 「병합 안 됨」으로 뜬다. 다만 마지막 커밋이 2일을 넘으면 신호에서 빠진다.
-  - 대화에만 있는 사람의 결정
-  - 체크박스가 아닌 글로만 적힌 할 일 — 「지금 할 일 0」이어도 색인·handoff의 `다음 한 수`에 있으면 후보로 본다. 사용자가 정할 일이면(「다음 주제는 사용자 선택」 같은 것) 결정 대기로 올리고 그 to-do에 `(결정)` 항목을 단다
-  - `(결정)` 표시 없이 글로만 적힌 결정(하위 줄의 「사용자 결정 대기」 등) — 「지금 할 일」로 세어진다. 순서 3에서 읽어 찾는다
-- **브랜치 단위(`handoff-unit` 기본값) 저장소는 잡음 표시를 쓰지 않는다.** 병합 안 된 작업 브랜치가 그 역할을 하므로 `brief.py`도 잡음 칸을 내지 않는다.
-- **프로젝트에 날짜 확인 스크립트가 따로 있어도**(nowhere `scripts/due.mjs` 등) `brief.py`와 같은 형식(`- [ ] **확인 YYYY-MM-DD**`)을 읽는다. 둘 중 하나만 돌리면 된다.
-- 테스트: dev-conventions에서 `python3 -m unittest discover -s global/skills/next-work -p 'test_*.py'`.
+- **There are things `brief.py` cannot see.**
+  - Worktrees and session lists on other PCs
+  - PR state: in a repository that merges by squash, merged branches also show up as 「병합 안 됨」. They drop out of the signals once the last commit is older than 2 days.
+  - A person's decision that exists only in the conversation
+  - Work written only as text, not as a checkbox — even with 「지금 할 일 0」, treat it as a candidate if it is in `다음 한 수` of the index or a handoff. If it is something for the user to decide (such as 「다음 주제는 사용자 선택」), raise it as a pending decision and add a `(결정)` item to that to-do
+  - Decisions written only as text without a `(결정)` mark (such as 「사용자 결정 대기」 in a sub-line) — they are counted as 「지금 할 일」. Step 3 finds them by reading
+- **Branch-unit repositories (the default of `handoff-unit`) do not use claim marks.** An unmerged work branch plays that role, so `brief.py` prints no claim section either.
+- **Even if the project has its own date-check script** (nowhere `scripts/due.mjs`, etc.), it reads the same format as `brief.py` (`- [ ] **확인 YYYY-MM-DD**`). Running one of the two is enough.
+- Tests: in dev-conventions, `python3 -m unittest discover -s global/skills/next-work -p 'test_*.py'`.
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `todo` — to-do 디렉터리. `done/`은 읽지 않는다.
-- `handoff` · `handoff-unit` — `todo` 단위면 색인 `handoff.md`의 잡음 표시를, 브랜치 단위면 handoff 파일마다 `갱신`·`다음 한 수`를 읽는다.
-- `docs-branch` — 기준 브랜치(기본 `main`). `origin/<docs-branch>`를 읽는다.
+- `todo` — the to-do directory. `done/` is not read.
+- `handoff` · `handoff-unit` — with the `todo` unit it reads claim marks in the index `handoff.md`; with branch units it reads `갱신`·`다음 한 수` of each handoff file.
+- `docs-branch` — the reference branch (default `main`). It reads `origin/<docs-branch>`.

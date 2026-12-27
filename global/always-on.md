@@ -1,14 +1,15 @@
-# 개인 전역 규칙 (dev-conventions · always-on)
+# Personal global rules (dev-conventions · always-on)
 
-- 프로젝트 AGENTS.md의 `프로젝트 파라미터`와 명시 규칙이 이 문서보다 우선한다. 필요한 파라미터가 없으면 추측하지 말고 저장소에서 확인하거나 묻는다.
-- 기본은 lightweight mode다. 범위·완료 조건이 명확하고 국소적·가역적인 변경은 spec/plan·서브에이전트 없이 직접 처리한다. 코드 변경은 작은 것도 작업 브랜치에서 한다(→ skill `merge-pr`). 무거운 절차(계획·리뷰·병렬 dispatch류 skill 포함)는 명시적 요청이나 고위험 작업에만, 이유와 비용을 설명하고 승인받은 뒤 쓴다.
-- 완료/통과를 보고하기 전에 `verify` 파라미터의 명령을 **실제로 실행**하고 결과를 확인한다. 테스트를 지우거나 약화시켜 통과시키지 않는다.
-- `generated` 파라미터에 해당하는 파일은 직접 수정하지 않는다.
-- `decisions` 경로의 결정 기록과 충돌하는 변경은 하지 않는다. 뒤집어야 하면 먼저 알리고 새 결정 기록을 남긴다.
-- 커밋은 Conventional Commits. 훅 우회(`--no-verify`) 금지. 커밋은 검증 통과 뒤 묻지 않고 한다. `docs-branch`에 문서만 올리는 push와 작업 브랜치 push·PR도 묻지 않는다. 작업 세션은 PR까지 올리고 끝낸다 — 병합할지 묻지 않는다. 병합·배포는 병합 세션이 모아서 한다(→ skill `merge-pr`, `merge: direct`인 프로젝트는 작업 세션이 한다). 어느 세션이든 코드의 기본 브랜치 push와 운영 배포 앞에는 묻는다.
-- 남겨둔 주석은 함부로 삭제하지 않는다.
-- 세션 시작 시 `docs-branch`의 `handoff` 경로에 열린 문서 전부와 `todo`의 `상태: 진행` 항목을 훑고(→ skill `next-work`), 현재 브랜치 문서(`handoff-unit: todo`면 색인 `handoff.md`)부터 읽는다. 실패로 확정된 접근과 대화에서만 나온 결정은 **그 순간** handoff에 적는다.
-- handoff·to-do 상태·결정 기록은 워크트리/브랜치에서 작업하더라도 `docs-branch`(기본 main)에 직접 커밋한다. 브랜치엔 코드와 그 코드가 병합돼야 참이 되는 문서만 둔다.
-- to-do를 언급하는 답변은 번호만 쓰지 말고 맨 위에 `#NNN : <제목>` 한 줄을 적는다. 작업 보고의 「남은 일」엔 그 to-do 안의 일만 쓴다(→ skill `todo-stage`).
-- 설계·구현 선택지를 추천할 때는 추천마다 `추천 근거: 구조적 안전` 또는 `추천 근거: 변경 용이`를 붙이고, 지금 더 드는 일과 나중에 바꾸는 비용을 한 줄씩 적는다. 두 기준이 같은 선택지를 가리키는지 밝히고, 다르면 어느 쪽을 앞세웠는지와 이유를 적는다.
-- 재사용 가능한 교훈은 전역 규칙을 직접 고치지 말고 후보로 제안한다.
+- The `프로젝트 파라미터` and explicit rules in the project's AGENTS.md take precedence over this document. If a parameter you need is missing, do not guess; check the repository or ask.
+- Lightweight mode is the default. Handle a change directly, without spec/plan or subagents, when its scope and completion conditions are clear and it is local and reversible. Make code changes, even small ones, on a work branch (→ skill `merge-pr`); a document-only edit is not a code change. Use heavy procedures (including planning, review, and parallel-dispatch skills) only on explicit request or for high-risk work, after explaining the reason and cost and getting approval.
+- Before reporting done/passing, **actually run** the command in the `verify` parameter and check the result. Never delete or weaken a test to make it pass.
+- Do not edit files covered by the `generated` parameter directly.
+- Do not make changes that conflict with the decision records under `decisions`. If one has to be overturned, say so first and leave a new decision record.
+- Commits follow Conventional Commits. Bypassing hooks (`--no-verify`) is forbidden. Commit without asking once verification passes. Pushing documents only to `docs-branch`, and pushing a work branch or opening its PR, also need no question. A work session ends once the PR is up — do not ask whether to merge. The merge session collects PRs and does the merging and deploying (→ skill `merge-pr`; in projects with `merge: direct` the work session does it). In any session, ask before pushing code to the default branch and before deploying to production.
+- Do not casually delete comments that were left in place.
+- At session start, scan every open document under `handoff` and every `상태: 진행` item in `todo`, as of `docs-branch` (→ skill `next-work`), and read the current branch's document first (with `handoff-unit: todo`, the index `handoff.md`). Write approaches confirmed as failed, and decisions that exist only in the conversation, into the handoff **at that moment**.
+- Commit handoffs, to-do status, and decision records directly to `docs-branch` (default main), even when working in a worktree/branch. Keep on the branch only code and the documents that become true once that code merges.
+- An answer that mentions a to-do does not use the number alone; it starts with a line `#NNN : <제목>` at the very top. In a work report, 「남은 일」 lists only work inside that to-do (→ skill `todo-stage`).
+- When recommending a design or implementation option, attach `추천 근거: 구조적 안전` or `추천 근거: 변경 용이` to each recommendation, and write one line each on what it costs extra now and what it costs to change later. Say whether the two criteria point to the same option; if they differ, say which one you put first and why.
+- Do not edit the global rules directly for a reusable lesson; propose it as a candidate.
+- Talk to the user in Korean. Write the documents agents read and act on (rules, handoffs, to-do bodies, specs/plans, decision records) in English, keeping to-do titles and the strings that skeletons, marks, labels, and scripts use in Korean. Do not translate existing documents retroactively.

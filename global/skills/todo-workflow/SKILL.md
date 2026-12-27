@@ -1,13 +1,13 @@
 ---
 name: todo-workflow
-description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 상태를 바꿀 때, 해결이 아니라 날짜가 되면 확인하거나 지켜볼 일(관찰)을 남길 때, 또는 무거운 항목을 spec/plan으로 올릴지 판단할 때
+description: When creating a TODO/backlog item, proposing a new one, or changing its status, when leaving something to check on a date or to watch rather than solve (관찰), or when judging whether a heavy item should be raised to a spec/plan
 ---
 
 # TODO management workflow
 
 Rules for managing to-dos/backlog with md files in the `todo` parameter directory (SSOT) + GitHub Issues (mirror) + a Projects board. **The number is the GitHub issue number itself** (3-digit zero-pad: issue `#7` → `#007`), so that one item never has two numbers.
 In the same flow as the TODO work, the agent updates all three places in the order **md → Issue → Project**.
-Values that differ per project (`issues`·`board`·`todo`) come from "Required project parameters" at the bottom. `docs/to-do/` in the examples below is the default value of `todo`, and `<owner/repo>` is the value of `issues`. **Write to-dos, Issues, and reports to the user in Korean; Korean strings quoted here (`…`, 「…」) are literals that scripts, labels, and other skills read — never translate them.** In Korean text, use the established terms: 갈래 (track), 색인 (index), 잡음 표시 (claim mark).
+Values that differ per project (`issues`·`board`·`todo`) come from "Required project parameters" at the bottom. `docs/to-do/` in the examples below is the default value of `todo`, and `<owner/repo>` is the value of `issues`. **Write to-do titles in Korean, because reports to the user quote them, and to-do and Issue bodies in English; Korean strings quoted here (`…`, 「…」) are literals that scripts, labels, and other skills read — never translate them.** When talking to the user in Korean, use the established terms: 갈래 (track), 색인 (index), 잡음 표시 (claim mark).
 
 ## Principles
 
@@ -32,7 +32,7 @@ Values that differ per project (`issues`·`board`·`todo`) come from "Required p
 `<todo>/<NNN>-<주제>.md` (`NNN` = issue number). The skeleton below is authoritative; the real file to copy is dev-conventions `project/todo-file.template.md`. Do not keep the template file itself in the `todo` directory (the top level holds only remaining work).
 
 ```markdown
-# TODO #000: <제목>    # 관찰만 하는 to-do면 `[관찰] <대상>`
+# TODO #000: <제목>    # for an observation-only to-do, `[관찰] <대상>`
 
 - **번호:** #000 (= GitHub 이슈 번호, 3자리 zero-pad)
 - **상태:** 대기 | 진행 | 완료 (YYYY-MM-DD)
@@ -40,10 +40,10 @@ Values that differ per project (`issues`·`board`·`todo`) come from "Required p
 - **등록일:** YYYY-MM-DD
 - **우선순위:** 상 | 중 | 하 (+한 줄 근거)
 
-## 배경        # 왜 이 일이 생겼나
-## 문제        # 구체적 시나리오 / 재현
-## 손봐야 할 곳  # - [ ] 체크박스 액션들 (파일 경로 포함) · 날짜가 되면 볼 일은 - [ ] **확인 YYYY-MM-DD** <무엇> — <방법> · 사람 몫은 (사람), 사용자가 정할 일은 (결정) · 안 정해도 끝나면 (결정 · 선택)
-## 참고        # 관련 파일, 연관 to-do 링크
+## 배경        # why this work came up
+## 문제        # concrete scenario / reproduction
+## 손봐야 할 곳  # - [ ] checkbox actions (with file paths) · things to look at on a date: - [ ] **확인 YYYY-MM-DD** <무엇> — <방법> · a person's job: (사람), the user's decision: (결정) · can finish without it: (결정 · 선택)
+## 참고        # related files, links to related to-dos
 ```
 
 **Head marks on `손봐야 할 곳` items** — put a mark right after the checkbox on items the agent cannot do now. `next-work` reads these marks and leaves the items out of 「지금 할 일」.
@@ -120,7 +120,7 @@ The to-do is the SSOT for **what, why, and whether it is done**. **How to build 
 - **Creation order does not matter:** you may take the to-do first and brainstorm later, or, if brainstorming splits into several pieces, register each piece as a new to-do.
 - **Judge status only from the to-do, always** (spec/plan do not track status). The in-session task checklist during execution is volatile and is a separate layer from backlog to-dos.
 - **Keep in-progress context in the handoff, not in the to-do.** The to-do is the stable SSOT for *what, why, and whether it is done*, so do not mix in volatile per-session state (how far it got, what was tried and failed) → [handoff](../handoff/SKILL.md). The one exception is the claim mark appended to that item in `손봐야 할 곳` while waiting for post-merge deploy/production checks (→ the claim mark in [handoff](../handoff/SKILL.md)). Because it expires by time, **do not mirror it to the Issue body** — updating the mirror every time it is put on or taken off would drag gh calls along with a single mark.
-- **Development isolation:** attach worktrees not to the to-do but to the **merge unit (plan)** (an epic to-do is an umbrella; worktrees belong to the plan units under it) → "작업 격리" in [agent-workflow](../agent-workflow/SKILL.md).
+- **Development isolation:** attach worktrees not to the to-do but to the **merge unit (plan)** (an epic to-do is an umbrella; worktrees belong to the plan units under it) → "Work isolation" in [agent-workflow](../agent-workflow/SKILL.md).
 
 ## Required project parameters
 

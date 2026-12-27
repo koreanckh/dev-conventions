@@ -1,80 +1,80 @@
 ---
 name: merge-pr
-description: 작업 세션들이 올린 PR을 모아 병합·push·배포할 때, 「병합 세션이야·병합해줘·같이 병합할 거 추천해줘·PR 모아서 병합·올라온 PR 뭐 있어」를 받았을 때, 병합된 PR을 되돌릴 때, 또는 작업을 마치고 PR을 올릴 때(본문에 적을 것과 거기서 끝내는 법) — 열린 PR과 연결된 to-do를 표로 보이고 사용자가 고른 것만 로컬에서 합쳐 검사하고 기본 브랜치에 한 번만 push한 뒤 to-do마다 단계를 판정한다
+description: When collecting the PRs work sessions opened and merging, pushing, and deploying them, when asked 「병합 세션이야·병합해줘·같이 병합할 거 추천해줘·PR 모아서 병합·올라온 PR 뭐 있어」, when reverting a merged PR, or when finishing work and opening a PR (what to write in the body and how to end there) — shows open PRs and their linked to-dos in a table, combines and checks locally only what the user chose, pushes to the default branch only once, and then judges the stage of each to-do
 ---
 
-# 모아서 병합하기
+# Merging in batches
 
-개발하는 세션과 병합하는 세션을 나눈다. 작업 세션은 PR까지만 올리고, 병합 세션이 PR 몇 개를 로컬에서 합쳐 검사한 뒤 기본 브랜치에 **한 번** push하고 배포까지 맡는다.
+Separate the sessions that develop from the session that merges. A work session goes only as far as the PR; the merge session combines several PRs locally, checks them, pushes to the default branch **once**, and handles the deploy as well.
 
-왜 나누나(nowhere, 2026-12-01~16):
-- 여러 세션이 끝날 때마다 따로 병합해 main 빌드가 16일에 134번, 많은 날은 하루 18번 돌았다. 비공개 저장소의 GitHub 무료 사용 시간을 보름 만에 77% 썼다.
-- 병합이 겹치면 앞 빌드가 취소되고, PR마다 통과한 검사는 합친 상태를 보장하지 않는다.
+Why separate them (nowhere, 2026-12-01~16):
+- Several sessions merged separately each time they finished, so the main build ran 134 times in 16 days, up to 18 times on a busy day. It used 77% of GitHub's free minutes for private repositories in half a month.
+- When merges overlap, the earlier build is cancelled, and checks passed per PR do not guarantee the combined state.
 
-`merge` 파라미터가 `direct`인 프로젝트는 작업 세션이 승인을 받아 바로 병합한다. 그때도 아래 「병합 순서」 3~8을 그대로 쓴다.
+In projects where the `merge` parameter is `direct`, the work session gets approval and merges right away. Even then, use steps 3–8 of "Merge order" below as they are.
 
-## 원칙
+## Principles
 
-- **작업 세션은 병합할지 묻지 않는다.** PR을 올리고 `단계: 병합 대기`로 보고한 뒤 정리하고 끝낸다 → [todo-stage](../todo-stage/SKILL.md). 예외는 운영 장애를 막는 급한 수정과, 사용자가 그 세션에 병합까지 시킨 때다. 예외도 이 문서 순서로 한다.
-- **코드는 PR로만 기본 브랜치에 간다.** 작은 수정도 직접 push하면 빌드가 한 번 더 돌고, 병합 세션이 합쳐 둔 결과가 낡는다. 문서는 지금처럼 `docs-branch`에 직접 올린다.
-- **병합 세션은 한 번에 하나다.** 원격에 `merge/*` 브랜치가 있으면 다른 병합 세션이 도는 중이다. 멈추고 사용자에게 묻는다.
-- **무엇을 병합할지는 사용자가 고른다.** 「병합해줘」는 병합 세션을 시작하라는 말이지 추천한 묶음을 승인한 것이 아니다. 목록을 보이고 답을 받기 전에는 합치지 않는다(사용자 지적 2026-12-16 — 무엇이 올라와 있고 어느 to-do 것인지 보고 고르고 싶은데 바로 병합으로 넘어갔다).
-- **묻는 것은 세 번이다** — 병합할 PR을 고를 때, 기본 브랜치에 push하기 전, 운영에 배포하기 전. 앞의 답이 뒤의 승인을 대신하지 않는다. 고른 PR을 로컬에서 합치고 검사하는 것은 묻지 않는다.
-- **병합 세션은 개발 과정을 모른다.** PR 본문과 to-do에 없는 것은 없는 것으로 보고, 추측으로 채우지 않는다.
+- **A work session does not ask whether to merge.** It opens the PR, reports `단계: 병합 대기`, cleans up, and ends → [todo-stage](../todo-stage/SKILL.md). The exceptions are an urgent fix that stops a production outage, and when the user told that session to merge as well. Exceptions also follow the order in this document.
+- **Code reaches the default branch only through a PR.** Push even a small fix directly and the build runs one more time and the result the merge session has combined goes stale. Documents go directly to `docs-branch` as now.
+- **One merge session at a time.** If the remote has a `merge/*` branch, another merge session is running. Stop and ask the user.
+- **The user chooses what to merge.** 「병합해줘」 means start the merge session, not approval of the recommended batch. Do not combine anything before showing the list and getting an answer (user complaint 2026-12-16 — they wanted to see what was up and which to-do it belonged to before choosing, but it went straight to merging).
+- **You ask three times** — when choosing the PRs to merge, before pushing to the default branch, and before deploying to production. An earlier answer does not stand in for a later approval. Do not ask about combining the chosen PRs locally and checking them.
+- **The merge session does not know how the work was developed.** Treat what is not in the PR body or the to-do as absent, and do not fill it in by guessing.
 
-## 작업 세션 — PR 본문에 적을 것
+## Work session — what to write in the PR body
 
-병합 세션이 이것만 보고 병합·배포할 수 있어야 한다. 없는 칸은 비우지 말고 「없음」이라고 쓴다.
+The merge session must be able to merge and deploy from this alone. Do not leave an empty section blank; write 「없음」.
 
 ```markdown
 to-do #NNN
 
 ## 무엇을 · 왜
-## 확인한 것        <!-- 돌린 명령과 결과 -->
+## 확인한 것        <!-- commands run and their results -->
 ## 확인하지 못한 것
-## 병합·배포 때 할 일  <!-- DB 변경 · 환경 변수/Secret · 순서 · 먼저 병합돼야 하는 PR -->
-## 되돌릴 때        <!-- 이 PR만 revert하면 되는가 -->
+## 병합·배포 때 할 일  <!-- DB changes · environment variables/Secrets · order · PRs that must be merged first -->
+## 되돌릴 때        <!-- is reverting this PR alone enough -->
 ```
 
-- to-do 상태 줄에 `PR [#N](<url>) 병합 대기`를 적는다 → [TODO 관리](../todo-workflow/SKILL.md). **이 표시가 「이 PR은 끝났다」는 뜻이다.** 아직 고치는 중이면 적지 않거나 PR을 draft로 둔다.
-- 병합 안 된 PR에 기대는 후속 작업은 앞 PR의 병합을 먼저 부탁한다. 급하면 앞 브랜치에서 따고 본문의 「먼저 병합돼야 하는 PR」에 적는다.
+- Write `PR [#N](<url>) 병합 대기` in the to-do's status line → [todo-workflow](../todo-workflow/SKILL.md). **This mark means "this PR is finished".** If you are still fixing it, do not write it, or keep the PR as a draft.
+- For follow-up work that relies on an unmerged PR, ask for that PR to be merged first. If it is urgent, branch from the earlier branch and write it under "PRs that must be merged first" in the body.
 
-## 병합 순서
+## Merge order
 
-1. **모은다.** 열린 PR과 `병합 대기` to-do를 맞춰 본다.
+1. **Collect.** Match open PRs with `병합 대기` to-dos.
    ```sh
-   git fetch -q --prune && git ls-remote --heads origin 'merge/*'   # 출력이 있으면 멈춘다
+   git fetch -q --prune && git ls-remote --heads origin 'merge/*'   # stop if there is output
    gh pr list --state open --json number,title,headRefName,isDraft,updatedAt,files,body
    ```
-   - PR마다 to-do를 양쪽에서 찾는다. PR 본문·브랜치 이름의 번호를 보고, 문서 쪽은 `git grep -nE '(pull/|#)<N>([^0-9]|$)' origin/<docs-branch> -- <todo> <handoff>`로 본다. 한쪽에만 적히거나, 보류처럼 링크 없이 `#N`으로만 적힌 경우가 흔하다. 어느 쪽에도 없으면 「연결 없음」이라고 쓴다.
-   - 문서에 `보류`·「병합하지 않는다」로 적힌 PR은 열려 있어도 병합 대상이 아니다. `병합 대기` 표시가 없는 PR은 끝난 것인지 모르는 PR이다. 둘 다 추천에는 넣지 않지만 **목록에는 보인다.**
-   - 거꾸로 `병합 대기`인데 열린 PR이 없는 to-do도 알린다.
-2. **목록을 보이고, 묶음을 하나 추천하고, 고를 때까지 멈춘다.** 표와 선택 창의 형식은 아래 「PR 목록과 선택 창」이다. 답을 받기 전에는 워크트리도 `merge/*` 브랜치도 만들지 않는다. 후보가 하나뿐이어도 묻는다. 처음 부탁에 PR 번호가 있었으면 그것이 고른 것이니, 표만 보이고 이어 간다.
-   - 추천은 2~3개다. 더 묶으면 깨졌을 때 원인을 찾기 어렵다.
-   - DB 구조 변경·되돌리기 어려운 변경은 혼자 병합한다.
-   - 급한 것, 다른 PR이 기다리는 것을 먼저 넣는다.
-   - 합치기 전에 충돌을 본다: `git merge-tree --write-tree origin/<base> origin/<브랜치>`(작업 트리를 건드리지 않는다). 후보끼리도 두 브랜치를 넣어 본다.
-   - 사용자가 고른 것이 추천보다 우선한다. 보류·표시 없음·DB 변경·먼저 병합돼야 하는 PR이 걸리면 그 사실을 한 줄로 알린다. 먼저 병합돼야 하는 PR이 빠졌으면 같이 넣을지 되묻는다.
-3. **고른 PR만 별도 워크트리에서 합친다.** 고르지 않은 PR은 같이 넣으면 좋아 보여도 넣지 않는다.
+   - For each PR look for the to-do from both sides. Look at the numbers in the PR body and branch name, and on the document side use `git grep -nE '(pull/|#)<N>([^0-9]|$)' origin/<docs-branch> -- <todo> <handoff>`. It is common for only one side to have it, or for it to be written only as `#N` without a link, as with a held PR. If neither side has it, write 「연결 없음」.
+   - A PR marked in the documents as `보류` or 「병합하지 않는다」 is not a merge target even if it is open. A PR without the `병합 대기` mark is one you cannot tell is finished. Neither goes into the recommendation, but **both are shown in the list.**
+   - Conversely, also report to-dos that are `병합 대기` but have no open PR.
+2. **Show the list, recommend one batch, and stop until the user chooses.** The format of the table and the selection window is in "PR list and selection window" below. Before getting an answer, create neither a worktree nor a `merge/*` branch. Ask even if there is only one candidate. If the initial request contained PR numbers, that is the choice, so just show the table and continue.
+   - Recommend 2–3. Bundle more and it is hard to find the cause when it breaks.
+   - Merge DB structure changes and changes that are hard to revert alone.
+   - Put in urgent ones, and those other PRs are waiting for, first.
+   - Check for conflicts before combining: `git merge-tree --write-tree origin/<base> origin/<브랜치>` (does not touch the working tree). Run it between candidates too, with the two branches.
+   - What the user chose takes precedence over the recommendation. If it involves a held PR, one without the mark, a DB change, or a PR that must be merged first, say so in one line. If the PR that must be merged first is missing, ask whether to include it.
+3. **Combine only the chosen PRs in a separate worktree.** Do not include a PR that was not chosen, even if it looks good to include.
    ```sh
    B=merge/$(date +%Y%m%d-%H%M)
    git worktree add --no-track -b "$B" <경로> origin/<base>
-   # 그 워크트리에서 PR마다
+   # in that worktree, for each PR
    git merge --no-ff -m "Merge pull request #<N> from <브랜치>" -m "<PR 제목>" origin/<브랜치>
    git push -u origin "$B"
    ```
-   - **PR마다 병합 커밋을 남긴다.** 그래야 하나만 되돌릴 수 있고, GitHub가 그 PR을 병합됨으로 바꾼다. squash·rebase로 합치면 PR이 열린 채 남는다.
-   - 충돌이 뜻을 알아야 풀리는 것이면 그 PR을 빼고, PR 댓글에 무엇과 부딪혔는지 적는다. 추측으로 풀지 않는다.
-4. **합친 결과로 검사한다.** `merge-verify`가 있으면 그것을, 없으면 `verify`를 돌린다. 실패하면 PR을 하나씩 빼 원인을 찾고 나머지로 다시 한다. 병합 세션이 남의 PR을 고치지 않는다.
-5. **승인을 받고 한 번 push한다.** 물을 때 들어간 PR과, 골랐는데 빠진 PR과 그 이유를 함께 보인다. 검사한 커밋을 그대로 올린다: `git push origin <sha>:<base>`.
-   - 거절되면 기본 브랜치가 앞서간 것이다. rebase도 force도 하지 않는다 — rebase는 병합 커밋을 편다. 최신 기본 브랜치에서 3번을 다시 한다. 그사이 문서만 바뀌었으면 검사를 다시 돌리지 않아도 되고, 코드가 바뀌었으면 다시 돌린다.
-6. **병합과 빌드를 확인한다.** PR마다 `gh pr view <N> --json state`가 `MERGED`인지, 올린 커밋의 빌드가 성공했는지 본다.
-7. **승인을 받고 배포한다**(`ops` · → [배포](../deployment/SKILL.md)). 물을 때 이번 묶음뿐 아니라 **지난 배포 뒤 쌓인 변경 전부**와 PR마다의 「배포 때 할 일」을 함께 보인다.
-8. **to-do마다 단계를 판정하고 정리한다** → [todo-stage](../todo-stage/SKILL.md). `병합 대기` 표시를 `PR #N 병합 MM/DD`로 바꾸고, handoff를 맞춘다. 상태 줄에 `묶음 #NNN`(`/kickoff` 묶음 표시)이 있고 이 PR이 묶음 PR이면 그 표시도 뗀다 — 본문 첫 줄이 「DB 변경, 묶음 PR보다 먼저」인 PR이면 남긴다 → [작업 인계 — 병합할 때](../handoff/on-merge.md). `merge/*` 브랜치는 로컬·원격 모두 지운다 — 남으면 다음 병합 세션이 멈춘다.
+   - **Leave a merge commit per PR.** Only then can a single one be reverted, and GitHub changes that PR to merged. Combine by squash or rebase and the PR stays open.
+   - If resolving a conflict requires understanding the intent, leave that PR out and write in a PR comment what it collided with. Do not resolve it by guessing.
+4. **Check the combined result.** Run `merge-verify` if there is one, otherwise `verify`. If it fails, take PRs out one at a time to find the cause and redo it with the rest. The merge session does not fix someone else's PR.
+5. **Get approval and push once.** When asking, show the PRs that went in, together with those that were chosen but left out and why. Push the commit you checked as it is: `git push origin <sha>:<base>`.
+   - If it is rejected, the default branch has moved ahead. Neither rebase nor force — a rebase flattens the merge commits. Redo step 3 from the latest default branch. If only documents changed in the meantime you need not run the checks again; if code changed, run them again.
+6. **Confirm the merge and the build.** For each PR check that `gh pr view <N> --json state` is `MERGED`, and that the build of the pushed commit succeeded.
+7. **Get approval and deploy** (`ops` · → [deployment](../deployment/SKILL.md)). When asking, show not only this batch but **everything that has accumulated since the last deploy**, and each PR's "what to do at deploy".
+8. **Judge the stage of each to-do and clean up** → [todo-stage](../todo-stage/SKILL.md). Change the `병합 대기` mark to `PR #N 병합 MM/DD` and bring the handoff in line. If the status line has `묶음 #NNN` (the `/kickoff` bundle mark) and this PR is the bundle PR, remove that mark too — keep it if the first line of the PR body is 「DB 변경, 묶음 PR보다 먼저」 → [handoff — on merge](../handoff/on-merge.md). Delete the `merge/*` branch both locally and on the remote — if it remains, the next merge session stops.
 
-## PR 목록과 선택 창
+## PR list and selection window
 
-2번에서 표를 먼저 쓰고, 이어서 선택 창을 띄운다. 표에는 **열린 PR을 전부** 쓴다. 빼고 보이면 사용자가 고를 수 없다.
+In step 2 write the table first, then open the selection window. Put **every open PR** in the table. Leave some out and the user cannot choose them.
 
 ```
 열린 PR N개
@@ -90,7 +90,7 @@ to-do #NNN
 충돌: 없음 (또는 #N1과 #N3이 <파일>에서 부딪힌다)
 ```
 
-**선택 창** — 여러 개를 고르는 창을 띄울 수 있으면(Claude Code의 `AskUserQuestion`, `multiSelect: true`) 그것으로 묻는다. 창이 떠 있는 동안 위의 표가 안 보일 수 있으니 **설명만 읽고도 고를 수 있게** 쓴다.
+**Selection window** — if you can open a multi-select window (`AskUserQuestion` in Claude Code, `multiSelect: true`), ask with it. The table above may not be visible while the window is open, so write it so that **the user can choose from the description alone**.
 
 ```
 어떤 PR을 병합할까요?
@@ -100,16 +100,16 @@ to-do #NNN
     ...
 ```
 
-- 설명은 **수정 내용 → 배포할 것 → 걸리는 것**(충돌·DB 변경·먼저 병합돼야 하는 PR) 순서다. 수정 내용은 PR 본문의 「무엇을 · 왜」와 바뀐 파일을 보고, 무엇이 어떻게 달라지는지로 쓴다. PR 제목을 옮겨 적지 않는다. 예: `평면도의 배치 동을 Haiku 대신 Opus로 읽고, 세 자리가 안 되는 번호는 비운다(23장 중 9장이 틀렸다) · server 배포 · 충돌 없음`.
-- 추천한 PR을 앞에 놓고 `(추천)`을 붙인다.
-- `병합 대기`인 PR만 넣는다. 보류·표시 없는 PR은 표에만 두고, 고르려면 직접 입력(Other)에 번호를 적으라고 질문에 쓴다.
-- 선택지는 질문 하나에 2~4개까지다. 후보가 하나거나 다섯 이상이면 질문마다 PR을 3개까지만 넣고 `고르지 않음`을 더한다. 후보가 하나일 때 창이 뜨고, 나눈 질문 하나를 비워 둘 수 있게 하려는 것이다.
-- 창을 닫았거나 아무것도 고르지 않았으면 병합하지 않는다.
-- 이런 창이 없는 환경(Codex·Gemini 등)에서는 표 아래에 「어떤 PR을 병합할까요? 「추천대로」 또는 번호로 알려 주세요.」라고 쓰고 멈춘다.
+- The description goes in the order **what changed → what to deploy → what is in the way** (conflicts, DB changes, PRs that must be merged first). For what changed, look at 「무엇을 · 왜」 in the PR body and the changed files, and write what becomes different and how. Do not copy the PR title. E.g. `평면도의 배치 동을 Haiku 대신 Opus로 읽고, 세 자리가 안 되는 번호는 비운다(23장 중 9장이 틀렸다) · server 배포 · 충돌 없음`.
+- Put the recommended PRs first and attach `(추천)`.
+- Include only PRs that are `병합 대기`. Keep held PRs and those without the mark in the table only, and write in the question that to choose one the user should type its number in the free input (Other).
+- One question holds 2–4 options. If there is one candidate or five or more, put at most 3 PRs in each question and add `고르지 않음`. This lets the window open with a single candidate, and lets one of the split questions be left empty.
+- If the window was closed or nothing was chosen, do not merge.
+- In environments without such a window (Codex, Gemini, etc.), write 「어떤 PR을 병합할까요? 「추천대로」 또는 번호로 알려 주세요.」 below the table and stop.
 
-## 보고 형식
+## Report format
 
-이 세션은 to-do 여러 개를 다룬다. 묶음 결과를 먼저 쓰고 to-do마다 한 줄씩 단계를 적는다.
+This session handles several to-dos. Write the result of the batch first, then the stage of each to-do, one line each.
 
 ```
 묶음: PR #N1 · #N2 — push <sha7> · 빌드 성공 · 배포 <태그>
@@ -119,20 +119,20 @@ to-do #NNN
 #MMM : 제목 — 단계: 닫기
 ```
 
-## 되돌리기
+## Reverting
 
-- PR 하나만: `git revert -m 1 <그 PR의 병합 커밋>`. 이것도 코드 push라 3~7번을 그대로 거친다. 운영이 깨졌으면 되돌리는 병합보다 **직전 정상 태그로 배포**하는 것이 빠르다.
-- **되돌린 PR을 다시 병합해도 변경이 돌아오지 않는다.** git은 이미 병합된 커밋으로 본다. 되돌린 커밋을 다시 revert한 뒤 고친 것을 얹는다.
+- A single PR: `git revert -m 1 <그 PR의 병합 커밋>`. This too is a code push, so go through steps 3–7 as they are. If production is broken, **deploying the last good tag** is faster than merging a revert.
+- **Merging a reverted PR again does not bring the change back.** git sees those commits as already merged. Revert the revert commit first, then put the fix on top.
 
-## 주의
+## Cautions
 
-- CI가 push 뒤에 같은 검사를 또 돌려 사용 시간이 아까우면, 로컬 검사가 통과한 커밋에 기록(커밋 상태)을 달고 CI가 기록이 있을 때만 건너뛰게 할 수 있다(nowhere 결정 037). 기록이 없으면 전부 검사하게 둔다. 로컬만 믿고 CI 검사를 없애지 않는다.
-- 오래된 PR은 기본 브랜치와 멀어진다. 이틀 넘게 대기한 PR은 묶음 추천 때 먼저 올린다.
-- `gh pr edit`가 `--project` 없이도 `Projects (classic) is being deprecated`로 실패하는 gh 버전이 있다(gh 2.45.0, Ubuntu 패키지 — nowhere, 2026-12-14). PR 본문은 `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@<파일>`로 고친다. `gh issue edit`는 된다.
+- If CI runs the same checks again after the push and the minutes are a waste, you can attach a record (a commit status) to the commit that passed the local checks and have CI skip only when the record exists (nowhere decision 037). Without the record, let it check everything. Do not remove the CI checks by trusting local runs alone.
+- An old PR drifts away from the default branch. When recommending a batch, raise PRs that have waited more than two days first.
+- Some gh versions fail on `gh pr edit` with `Projects (classic) is being deprecated` even without `--project` (gh 2.45.0, Ubuntu package — nowhere, 2026-12-14). Edit the PR body with `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@<파일>`. `gh issue edit` works.
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `merge` — `batch`(기본 · 생략 가능)이면 작업 세션은 PR까지만, 병합은 병합 세션이 한다. `direct`면 작업 세션이 승인을 받아 병합한다(PR을 쓰지 않거나 혼자 한 갈래만 도는 저장소).
-- `merge-verify` — 합친 결과로 push 전에 돌릴 명령. 없으면 `verify`.
-- `docs-branch` · `ops` · `todo` · `handoff` — 문서를 올릴 자리와 배포 방법.
-- 「완료 기준」(AGENTS.md 「이 프로젝트만의 규칙」) — 병합 대상 브랜치(`<base>`)와 배포까지 하는지를 여기서 읽는다.
+- `merge` — with `batch` (default · may be omitted), a work session goes only as far as the PR and the merge session merges. With `direct`, the work session gets approval and merges (repositories that do not use PRs or where one person runs a single track).
+- `merge-verify` — the command to run on the combined result before pushing. If there is none, `verify`.
+- `docs-branch` · `ops` · `todo` · `handoff` — where documents go and how to deploy.
+- 「완료 기준」 (「이 프로젝트만의 규칙」 in AGENTS.md) — read from here the target branch (`<base>`) and whether it includes the deploy.

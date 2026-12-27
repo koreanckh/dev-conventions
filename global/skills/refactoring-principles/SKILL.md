@@ -1,99 +1,99 @@
 ---
 name: refactoring-principles
-description: 중복을 합치거나 구조를 옮기려 할 때, `refactor` 커밋을 만들 때, 또는 기능을 넣다가 고치고 싶은 구조가 보일 때 — 리팩토링 규율(동작 보존·공통화 기준·커밋 분리)
+description: When about to merge duplicates or move structure, when making a `refactor` commit, or when you notice structure you want to fix while adding a feature — refactoring discipline (behaviour preservation, criteria for sharing code, commit separation)
 ---
 
-# 리팩토링 원칙
+# Refactoring principles
 
-리팩토링은 「리팩토링 주간」 같은 별도 이벤트가 아니다. **기능을 넣는 그 자리에서 지키는 규율**이다. 프로젝트마다 달라지는 값(검증 명령·커밋 type·to-do 위치)은 맨 아래 "필요한 프로젝트 파라미터"에서 읽는다. 각 저장소가 실제 대상에 내린 판정(무엇을 합치고 무엇을 뒀나)은 그 저장소 문서에 있다.
+Refactoring is not a separate event such as a "refactoring week". It is **a discipline kept on the spot, while adding a feature**. Values that differ per project (verification command, commit types, to-do location) come from "Required project parameters" at the bottom. The verdicts each repository reached on its actual targets (what was merged and what was left) are in that repository's documents.
 
-## 왜 이 문서가 필요한가 (관찰된 실패)
+## Why this document exists (observed failures)
 
-nowhere의 커밋 이력 — `feat` 163건, `fix` 112건, `refactor` **6건**. 기능만 쌓았고 구조는 거의 손대지 않았다. 결과가 코드에 남았다: 잡 큐 두 벌, 축마다 복제된 환경변수 리더 12개. 따로 잡은 정리는 6번 있었고 그 사이로 275건이 지나갔다 — **미루는 방식은 이미 시도했고 결과가 나왔다.**
+nowhere's commit history — 163 `feat`, 112 `fix`, **6** `refactor`. Only features piled up and the structure was hardly touched. The result stayed in the code: two job queues, 12 environment-variable readers cloned per axis. Cleanup was scheduled separately 6 times, and 275 commits went by in between — **postponing has already been tried, and the result is in.**
 
-## 원칙
+## Principles
 
-### 1. 리팩토링은 동작을 바꾸지 않는다
+### 1. Refactoring does not change behaviour
 
-`refactor` 커밋에 **기능 추가·버그 수정·동작 변경을 섞지 않는다.** 섞이는 순간 그 커밋은 되돌릴 수 없다 — 구조 변경이 깨뜨렸는지 끼워 넣은 수정이 깨뜨렸는지 가를 방법이 없다.
+**Do not mix feature additions, bug fixes, or behaviour changes** into a `refactor` commit. The moment they mix, that commit cannot be reverted — there is no way to tell whether the structural change or the slipped-in fix broke it.
 
-- 리팩토링 중에 버그를 발견하면 **멈추고 따로 고친다.** `fix` 커밋을 먼저, 그 위에 `refactor`.
-- 리팩토링 중에 바꾸고 싶은 동작이 보이면 to-do로 적고 지나간다.
-- 커밋 메시지에 「~하면서 ~도」가 들어가면 커밋을 쪼갤 신호다.
+- If you find a bug while refactoring, **stop and fix it separately.** The `fix` commit first, `refactor` on top of it.
+- If you see behaviour you want to change while refactoring, write it as a to-do and move on.
+- If the commit message says "do X while also doing Y", that is the signal to split the commit.
 
-### 2. 손대기 전에 동작을 고정한다
+### 2. Pin the behaviour before touching it
 
-**대상에 테스트가 없으면 특성 테스트(characterization test)를 먼저 쓴다.** 지금 코드가 무엇을 하는지 — 옳든 그르든 — 그대로 굳히는 테스트다. 그게 리팩토링 뒤에도 통과해야 「동작을 안 바꿨다」고 말할 수 있다.
+**If the target has no tests, write a characterization test first.** It is a test that freezes what the code does now — right or wrong — as it is. Only if it still passes after the refactoring can you say "the behaviour did not change".
 
-- 특성 테스트는 **이상적인 동작이 아니라 현재 동작**을 적는다. 현재 동작이 틀렸다면 그것도 그대로 적고 to-do를 남긴다. 고치는 건 원칙 1에 따라 별도 커밋이다.
-- 착수 비용이 는다는 걸 알고 택한 값이다. DB 쓰기·외부 요청·잡 큐가 얽힌 코드는 테스트 없이 옮기면 깨져도 **운영에서야** 드러난다.
-- **예외는 순수 이동뿐이다.** 파일을 옮기거나 export를 정리하는데 내용이 한 글자도 안 바뀌었다면 `git`의 rename 추적과 typecheck가 증인이다. 그 커밋에 내용 변경을 섞는 순간 예외는 사라진다.
+- A characterization test records **the current behaviour, not the ideal one**. If the current behaviour is wrong, record that as it is too and leave a to-do. Fixing it is a separate commit, per principle 1.
+- This was chosen knowing that it raises the starting cost. Move code entangled with DB writes, external requests, or job queues without tests and a break shows up **only in production**.
+- **The only exception is a pure move.** If you move a file or tidy exports and not one character of the content changed, `git` rename tracking and typecheck are the witnesses. The exception disappears the moment a content change is mixed into that commit.
 
-### 3. 공통화 기준 — 「같은 이유로 변하는가」
+### 3. The criterion for sharing — "do they change for the same reason"
 
-**모양이 같은 것은 공통화의 근거가 아니다.** 우연히 닮았을 뿐인 둘을 묶으면, 한쪽만 바뀌어야 할 때 조건 분기가 자라고 결국 원래 두 벌보다 읽기 어려워진다.
+**Looking the same is not grounds for sharing.** Tie together two things that merely happen to look alike, and when only one side has to change, conditional branches grow until it is harder to read than the original two copies.
 
-묻는 것은 하나다: **원천이나 정책이 바뀔 때 이 둘이 함께 바뀌어야 하는가.**
+There is only one question: **when the source or the policy changes, must these two change together?**
 
-- 함께 바뀌어야 한다 → **공통화한다.** 지금 두 벌뿐이어도.
-- 따로 바뀔 수 있다 → **둔다.** 닮았어도, 세 번째가 나타나도.
-- 모르겠다 → **둔다.** 중복은 나중에 합칠 수 있지만 잘못된 추상화는 걷어내기 어렵다.
+- They must change together → **share.** Even if there are only two copies now.
+- They can change separately → **leave them.** Even if they look alike, even if a third appears.
+- Not sure → **leave them.** Duplicates can be merged later, but a wrong abstraction is hard to take out.
 
-세 번째 중복은 통합의 조건이 아니라 **다시 물어볼 시점**이다.
+A third duplicate is not the condition for merging but **the moment to ask again**.
 
-### 4. 중복을 지우기 전에 왜 갈라졌는지를 읽는다
+### 4. Before removing a duplicate, read why it diverged
 
-닮은 코드 둘을 만나면 **먼저 주변 주석과 to-do를 읽는다.** 판단의 이유는 대개 코드 곁에 적혀 있다.
+When you meet two similar pieces of code, **read the surrounding comments and to-dos first.** The reason for the judgement is usually written next to the code.
 
-- 이유가 적혀 있으면 **그것을 무효로 만드는 근거 없이는 합치지 않는다.** 모양이 다르다고 맞추면 그 판단이 지워진다.
-- 이유가 없으면 그때가 알아낼 시점이다. `git log -S`로 갈라진 커밋을 찾는다.
-- **남겨둔 주석은 함부로 삭제하지 않는다.** 코드를 옮길 때 주석도 함께 옮긴다.
+- If a reason is written down, **do not merge without evidence that invalidates it.** Aligning them because the shapes differ erases that judgement.
+- If there is no reason, now is the time to find out. Use `git log -S` to find the commit where they diverged.
+- **Do not casually delete comments that were left in place.** When you move code, move its comments with it.
 
-### 5. 규율은 문서가 아니라 실행되는 테스트가 지킨다
+### 5. Discipline is kept by tests that run, not by documents
 
-이 문서를 읽지 않은 사람도 어기지 못하게 하려면 규칙을 **깨지는 테스트**로 만들어야 한다(패키지 경계 import 검사, 금지된 호출을 쓰는 파일 목록 검사 같은 구조 테스트).
+To keep even someone who has not read this document from breaking a rule, turn the rule into **a test that fails** (structural tests such as an import check for package boundaries, or a check on the list of files that use a forbidden call).
 
-**구조 규칙을 새로 세우면 그것을 검사하는 테스트를 같이 만든다.** 문서에만 적힌 경계는 다음 기능 개발에서 조용히 무너진다 → [하네스 설정](../harness-engineering/SKILL.md)의 "아키텍처 경계는 커스텀 lint/구조 테스트로".
+**When you set up a new structural rule, create the test that checks it at the same time.** A boundary written only in a document quietly collapses with the next feature → "architecture boundaries go into custom lint / structural tests" in [harness-engineering](../harness-engineering/SKILL.md).
 
-### 6. 단위는 작게, 되돌릴 수 있게
+### 6. Keep units small and revertible
 
-- **커밋 하나 = 한 가지 이동.** 「추출」·「이름 변경」·「호출부 정리」는 각각이다.
-- **파일 이동과 내용 변경을 같은 커밋에 섞지 않는다.** 섞으면 `git`이 rename을 추적하지 못해 diff가 「전부 삭제 + 전부 추가」로 보이고 리뷰가 불가능해진다.
-- 큰 정리는 **여러 개의 작은 커밋**으로 쪼갠다. 중간 어느 지점에서도 빌드·테스트가 통과해야 한다.
-- 리팩토링이 커져 여러 파일·여러 날에 걸치면 lightweight mode를 벗어난 것이다 — to-do로 올린다 → [TODO 관리](../todo-workflow/SKILL.md).
+- **One commit = one kind of move.** "Extract", "rename", and "clean up call sites" are each their own.
+- **Do not mix file moves and content changes in the same commit.** Mixed, `git` cannot track the rename, the diff looks like "everything deleted + everything added", and review becomes impossible.
+- Split a large cleanup into **several small commits**. Build and tests must pass at every point in between.
+- If a refactoring grows to span many files and several days, it has left lightweight mode — raise it as a to-do → [todo-workflow](../todo-workflow/SKILL.md).
 
-### 7. 언제 멈추는가
+### 7. When to stop
 
-추상화를 만들다 아래가 보이면 **멈추고 되돌린다.** 실패가 아니라 정보다 — 「같은 이유로 변하지 않는다」는 답을 코드가 알려준 것이다.
+If you see any of these while building an abstraction, **stop and revert.** It is not a failure but information — the code has told you that they "do not change for the same reason".
 
-- 공통 함수에 **호출자를 가르는 플래그·모드 인자**가 생긴다.
-- 공통 타입에 한쪽만 쓰는 optional 필드가 는다.
-- 공통화한 뒤 원래 두 벌보다 **읽는 데 파일을 더 많이 열어야** 한다.
-- 한쪽 요구가 바뀔 때마다 공통부를 열게 된다.
+- The shared function gains **a flag or mode argument that distinguishes its callers**.
+- The shared type gains optional fields that only one side uses.
+- After sharing, **you have to open more files to read it** than with the original two copies.
+- You open the shared part every time one side's requirements change.
 
-## 안티패턴
+## Antipatterns
 
-- **기능 커밋에 몰래 끼운 구조 변경** — 리뷰가 둘 중 하나만 본다. 되돌릴 때 둘 다 잃는다.
-- **테스트 없이 옮기고 「타입 통과했으니 괜찮다」** — typecheck는 raw SQL 문자열·런타임 분기·DB 제약을 모른다.
-- **모양이 닮았다는 이유만으로 한 파일에 모으기** — 특히 도메인이 다를 때. `common/`은 **인프라의 자리**이지 「비슷한 것들」의 자리가 아니다.
-- **큰 정리를 한 커밋에** — 리뷰도 롤백도 불가능하다.
-- **주석을 지우면서 옮기기** — 그 주석이 왜 갈라졌는지의 유일한 기록일 수 있다.
-- **리팩토링을 나중으로 미루기** — 6 대 275가 그 결과다.
+- **A structural change slipped into a feature commit** — review looks at only one of the two. When you revert, you lose both.
+- **Moving without tests and saying "the types passed, so it is fine"** — typecheck knows nothing about raw SQL strings, runtime branches, or DB constraints.
+- **Gathering things into one file only because they look alike** — especially across different domains. `common/` is **the place for infrastructure**, not the place for "similar things".
+- **A large cleanup in one commit** — neither review nor rollback is possible.
+- **Deleting comments while moving** — that comment may be the only record of why the code diverged.
+- **Putting refactoring off until later** — 6 versus 275 is the result.
 
-## 절차
+## Procedure
 
-코드를 고치기 전에 순서대로 밟는다.
+Go through these in order before changing code.
 
-1. **이 변경이 동작을 바꾸는가.** 바꾼다면 `feat`/`fix`다 — 구조 변경은 분리한다(원칙 1).
-2. **대상에 테스트가 있는가.** 없으면 특성 테스트를 먼저 쓴다(원칙 2).
-3. **중복을 합치려는가.** 「같은 이유로 변하는가」를 묻고, 갈라진 이유가 주석에 있는지 읽는다(원칙 3·4).
-4. **경계를 새로 세우는가.** 그것을 검사하는 테스트를 같이 만든다(원칙 5).
-5. **커밋을 쪼갠다.** 이동과 변경을 섞지 않는다(원칙 6).
-6. **검증을 실제로 돌린다.** 리팩토링은 영향 범위를 예측하기 어렵다 — 「이 파일만 건드렸다」는 근거가 되지 않는다. 옮긴 코드가 속한 워크스페이스는 **전체**를 돌린다.
+1. **Does this change alter behaviour?** If so it is `feat`/`fix` — separate the structural change (principle 1).
+2. **Does the target have tests?** If not, write characterization tests first (principle 2).
+3. **Are you about to merge duplicates?** Ask "do they change for the same reason" and read whether the comments give the reason they diverged (principles 3·4).
+4. **Are you setting up a new boundary?** Create the test that checks it at the same time (principle 5).
+5. **Split the commits.** Do not mix moves and changes (principle 6).
+6. **Actually run the verification.** The impact of a refactoring is hard to predict — "I only touched this file" is not evidence. Run **all** of the workspace the moved code belongs to.
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `verify` — 절차 6에서 돌리는 명령. 옮긴 코드가 속한 워크스페이스 전체가 들어가야 한다.
-- `commit-types` — `refactor`가 목록에 있어야 원칙 1·6을 지킬 수 있다.
-- `todo` — 커진 리팩토링을 올릴 곳.
-- 저장소가 실제 대상에 내린 판정(합칠 것·둘 것의 표, 그 저장소의 테스트 관용구)은 파라미터가 아니라 그 저장소 문서다. 있으면 `AGENTS.md`가 가리킨다.
+- `verify` — the command run in step 6 of the procedure. It must cover the whole workspace the moved code belongs to.
+- `commit-types` — `refactor` must be in the list for principles 1·6 to be kept.
+- `todo` — where a refactoring that has grown is raised.
+- The verdicts a repository reached on its actual targets (the table of what to merge and what to leave, that repository's test idioms) are not a parameter but that repository's document. If there is one, `AGENTS.md` points to it.

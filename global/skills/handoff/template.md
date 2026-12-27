@@ -15,10 +15,10 @@ Companion to [handoff](SKILL.md) — open it when writing or updating a handoff.
 - **먼저 읽을 것:** <spec/plan 경로 · 핵심 파일 path:line 2~3개>
 
 ## 다음 한 수
-<지금 앉으면 바로 할 한 가지. 한 문장.>
+<The one thing to do right away when you sit down now. One sentence.>
 
 ## 지금 상태
-<3~5줄. 커밋·이슈·spec에 이미 있는 건 쓰지 말고 경로로 참조.>
+<3–5 lines. Do not write what is already in commits, issues, or the spec; reference it by path.>
 
 ## 이미 해봤고 안 된 것
 - <접근> → <왜 실패했나>
@@ -31,7 +31,7 @@ Companion to [handoff](SKILL.md) — open it when writing or updating a handoff.
 - 아직 안 돌림: <...>
 
 ## 환경 (PC 간)
-<필요한 .env 키 이름·포트·띄울 컨테이너. 값은 절대 적지 않는다.>
+<Names of required .env keys, ports, containers to start. Never write the values.>
 ```
 
 `이미 해봤고 안 된 것` is the real, greatest value of this document. It is the only thing that keeps the next hand from repeating the same dead ends, and the information survives in neither commits nor issues.

@@ -1,52 +1,52 @@
 ---
 name: ui-color-tokens
-description: 화면의 색·테마·다크 모드·디자인 토큰을 정하거나, 컴포넌트·@apply·cva 변형에 색 클래스를 쓸 때
+description: When deciding a screen's colors, theme, dark mode, or design tokens, or when writing color classes in components, @apply, or cva variants
 ---
 
-# UI 색 토큰
+# UI color tokens
 
-화면 색을 **역할 토큰 짝**으로 쓰고 그 짝을 **테스트로 지키는** 규칙. 다크 모드를 지금 붙이지 않아도 처음부터 적용한다 — 팔레트 이름이 쌓인 뒤 다크 모드를 붙이면 결함이 한 커밋에 한꺼번에 생긴다(아래 "주의"). 어떤 색을 쓸지(시각 방향)는 이 문서가 아니라 `design` 파라미터의 결정이 정한다 → [에이전트 작업 규칙](../agent-workflow/SKILL.md)의 "화면이 있는 작업은 디자인을 먼저 정한다". 예시는 Tailwind CSS 3 + shadcn/ui(`cva`·`cn`) 기준이다.
+A rule to write screen colors as **pairs of role tokens** and to **protect those pairs with tests**. Apply it from the start even if you are not adding dark mode now — add dark mode after palette names have piled up and the defects all arrive in one commit (see "Cautions" below). Which colors to use (the visual direction) is decided not here but by the decision in the `design` parameter → "Decide the design first for work with a screen" in [agent-workflow](../agent-workflow/SKILL.md). Examples assume Tailwind CSS 3 + shadcn/ui (`cva`·`cn`).
 
-## 원칙
+## Principles
 
-- **색은 역할 토큰으로만 쓴다.** CSS 변수로 역할(페이지 바탕·카드 바탕·글자·강조·강조 위 글자 …)을 정의하고, Tailwind엔 역할 이름만 노출한다. **바탕 역할마다 그 위 글자 역할을 짝으로 둔다**(Material 3의 `X` / `on-X`). 컴포넌트에서 팔레트 이름(`slate-900`, `white`)을 쓰지 않는다.
-- **고정 색도 이름을 붙인다.** 늘 어두운 영상 바탕처럼 테마를 타지 않아야 맞는 자리는 팔레트 이름 대신 이름 붙은 고정 색(예: `dark-surface`)을 쓴다. 그러면 아래 금지 검사에 예외가 필요 없다.
-- **묶음은 짝을 통째로 담는다.** `@apply` 클래스와 `cva` 변형은 바탕·글자·호버를 함께 정한다. 바탕만 두고 글자를 상속에 맡기려면 그 바탕이 역할 색이어야 한다.
-- **상태는 새 색 짝을 만들지 않는다.** 같은 짝에 투명도로(`disabled:opacity-40`). 다크 비활성을 막으려 따로 만든 짝(`disabled:text-white`)은 라이트에서 1.44:1이 됐다.
-- **색은 변형으로만 고른다.** 호출부에서 `className="bg-white"`로 덮어쓰지 않는다 — `cn`(tailwind-merge)은 바탕만 바꾸고 짝 글자(`text-accent-fg`)는 남겨 흰 바탕에 흰 글자가 된다.
-- **빈 자리를 남기지 않는다.** `color-scheme`을 테마 규칙마다 선언한다(안 하면 폼 칸이 브라우저 기본색으로 남는다). 크기만 주는 유틸리티에는 색을 같이 준다(`ring-offset-2 ring-offset-bg` — 색이 없으면 Tailwind 기본값 `#fff`).
+- **Use colors only through role tokens.** Define roles (page background, card background, text, accent, text on accent …) as CSS variables and expose only role names to Tailwind. **For every background role, provide the role for the text on it as a pair** (Material 3's `X` / `on-X`). Do not use palette names (`slate-900`, `white`) in components.
+- **Name fixed colors too.** Where it is right not to follow the theme, such as an always-dark video background, use a named fixed color (e.g. `dark-surface`) instead of a palette name. Then the ban check below needs no exceptions.
+- **A bundle holds the whole pair.** `@apply` classes and `cva` variants set background, text, and hover together. To set only the background and leave the text to inheritance, that background must be a role color.
+- **States do not create new color pairs.** Use the same pair with opacity (`disabled:opacity-40`). A pair made separately to fix the dark disabled state (`disabled:text-white`) came out at 1.44:1 in light mode.
+- **Choose colors only through variants.** Do not override with `className="bg-white"` at the call site — `cn` (tailwind-merge) replaces only the background and leaves the paired text (`text-accent-fg`), which gives white text on white.
+- **Leave no blanks.** Declare `color-scheme` in every theme rule (otherwise form fields keep the browser's default colors). Give a color along with utilities that set only a size (`ring-offset-2 ring-offset-bg` — without a color it is Tailwind's default `#fff`).
 
-## 셋업 / 값 — 짝을 지키는 테스트 셋
+## Setup / values — three tests that protect the pairs
 
-규칙만으로는 지켜지지 않았다(아래 실패표). 셋을 함께 둔다. 기준값(대비·금지 정규식)은 테스트 코드가 정본이다.
+The rules alone were not followed (see the failure table below). Put in all three together. For threshold values (contrast, ban regex) the test code is authoritative.
 
-| 테스트 | 실패 조건 |
+| Test | Fails when |
 |---|---|
-| 짝 대비 | 토큰 파일을 읽어 짝마다 라이트·다크 대비를 계산해, 글자가 4.5:1 미만이다 |
-| 섞임 검사 | 한 요소의 색 클래스(bg·text·border·ring·ring-offset·outline …)에 테마를 타는 색과 고정 색이 같이 있다. 「테마를 타는가」는 색 이름 목록이 아니라 설정이 CSS 변수를 가리키는지와 그 변수의 라이트·다크 값 비교로 판정한다. 전역 CSS의 `@apply`도 읽는다 |
-| 팔레트 이름 금지 | 컴포넌트에 팔레트 이름이 있다. 정규식에 끝 단계(`50`·`950`)와 `white`·`black`까지 넣는다 — 50~900만 잡으면 `slate-950`·`bg-black`이 샌다(nskg `fe32322`에서 넓혔다) |
+| Pair contrast | Reading the token file and computing light and dark contrast per pair, text is below 4.5:1 |
+| Mixing check | The color classes of one element (bg·text·border·ring·ring-offset·outline …) contain both a color that follows the theme and a fixed color. "Does it follow the theme" is decided not from a list of color names but by whether the config points to a CSS variable and by comparing that variable's light and dark values. It also reads `@apply` in the global CSS |
+| Palette name ban | A component contains a palette name. Include the end steps (`50`·`950`) and `white`·`black` in the regex — catching only 50–900 lets `slate-950`·`bg-black` through (widened in nskg `fe32322`) |
 
-참고 구현(nskg, Next.js 15.5 · Tailwind 3.4 · shadcn/ui): 토큰 `lib/design/tokens.ts`·`app/globals.css` 상단 변수 블록, 대비 `lib/design/__tests__/contrast.test.ts`, 섞임·링 여백 `app/__tests__/theme-bridge.test.ts`, 팔레트 금지 `app/__tests__/token-adoption.test.ts`, 짝을 묶은 버튼 `components/ui/button.tsx`.
+Reference implementation (nskg, Next.js 15.5 · Tailwind 3.4 · shadcn/ui): tokens in `lib/design/tokens.ts` and the variable block at the top of `app/globals.css`, contrast in `lib/design/__tests__/contrast.test.ts`, mixing and ring offset in `app/__tests__/theme-bridge.test.ts`, palette ban in `app/__tests__/token-adoption.test.ts`, a button that bundles the pair in `components/ui/button.tsx`.
 
-## 주의 / 알려진 불일치
+## Cautions / known inconsistencies
 
-**이미 팔레트 이름이 쌓인 저장소 — 「이주 다리」의 함정.** nskg는 규칙 없이 `bg-white`·`text-slate-900` 류 클래스가 약 1,300개 쌓였다(`dark:` 0개). 다크 모드를 붙이며 43개 파일을 한 번에 못 옮겨, Tailwind 설정에서 `slate`·`indigo`의 일부 단계를 CSS 변수에 잇는 다리를 놓았다. 그 커밋 하나에서 아래가 한꺼번에 생겼고, 리뷰가 한 종류씩 찾아 여섯 번에 걸쳐 고쳤다(nskg #039, 2026-09-04~07, 대비는 다크 값).
+**Repositories where palette names have already piled up — the trap of the "migration bridge".** Without a rule, nskg accumulated about 1,300 classes such as `bg-white`·`text-slate-900` (0 `dark:`). When dark mode was added, 43 files could not be moved at once, so a bridge was laid in the Tailwind config connecting some steps of `slate`·`indigo` to CSS variables. That single commit produced everything below at once, and review found one kind at a time, so it took six rounds to fix (nskg #039, 2026-09-04~07, contrast is the dark value).
 
-| 깨진 모양 | 예 | 대비 |
+| How it broke | Example | Contrast |
 |---|---|---|
-| 바탕은 테마를 타고 글자는 고정 | `bg-indigo-600 text-white` 버튼 | 1.69:1 |
-| 바탕은 테마를 타고 글자는 다리에 빠진 단계(`indigo-900`) | 옅은 강조 안내 상자 | 1.37:1 |
-| 바탕은 고정(`bg-white/80`), 글자는 테마를 탐 | 헤더 | 1.28:1 |
-| `@apply` 묶음이 바탕(`bg-white`)만 정하고 글자는 호출부에 맡김 | 전역 `.card` | 1.20:1 |
-| 배경 클래스 없는 폼 칸 + `color-scheme` 미선언 | 선택칸·입력칸 | 1.20:1 |
-| `ring-offset-2`만 주고 색 없음 → Tailwind 기본 `#fff` | 포커스 링 흰 테 | — |
-| 빠진 단계(`slate-950`)를 글자 역할에 잇자, 같은 이름을 바탕으로 쓰던 자리가 뒤집힘 | 코드 출력창 | 1.27:1 |
+| Background follows the theme, text is fixed | `bg-indigo-600 text-white` button | 1.69:1 |
+| Background follows the theme, text is a step missing from the bridge (`indigo-900`) | Pale accent notice box | 1.37:1 |
+| Background is fixed (`bg-white/80`), text follows the theme | Header | 1.28:1 |
+| The `@apply` bundle sets only the background (`bg-white`) and leaves the text to the call site | Global `.card` | 1.20:1 |
+| Form fields without a background class + no `color-scheme` declared | Selects, inputs | 1.20:1 |
+| Only `ring-offset-2` given, no color → Tailwind's default `#fff` | White edge on the focus ring | — |
+| Connecting the missing step (`slate-950`) to a text role flipped the places that used the same name as a background | Code output pane | 1.27:1 |
 
-다리를 놓아야 한다면 위 테스트 셋을 먼저 둔다 — 결함 종류마다 리뷰가 따로 찾게 두지 않는다.
+If you have to lay a bridge, put in the three tests above first — do not leave review to find each kind of defect separately.
 
-- Tailwind 4(CSS 우선 `@theme` 설정)에서는 확인하지 않았다. 원칙(역할 짝·묶음·테스트 셋)은 같고, 「설정이 CSS 변수를 가리키는가」를 읽는 방법만 달라진다.
+- Not checked on Tailwind 4 (CSS-first `@theme` config). The principles (role pairs, bundles, three tests) are the same; only the way to read "does the config point to a CSS variable" changes.
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `design` — 시각 방향 결정 문서. 이 문서는 정해진 색을 코드에 어떻게 두는지만 다룬다.
-- `stack` — 예시는 Tailwind 3 + shadcn/ui 기준이다. 다른 스택이면 역할 짝·묶음·테스트 셋의 원칙만 가져간다.
+- `design` — the document with the visual direction decision. This document covers only how the decided colors are put into code.
+- `stack` — examples assume Tailwind 3 + shadcn/ui. On another stack, take only the principles of role pairs, bundles, and the three tests.
