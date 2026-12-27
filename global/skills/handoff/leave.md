@@ -19,5 +19,5 @@ Companion to [handoff](SKILL.md). The principles and the claim mark format are i
    git -C "$MAIN" commit -m "docs(handoff): <브랜치명> <한 줄 요약>"
    git -C "$MAIN" push
    ```
-   If you are leaving after opening the PR, write `PR #N 병합 대기` as the `다음 한 수` → 「정리 — 병합 대기」 in [todo-stage](../todo-stage/SKILL.md).
+   If you are leaving after opening the PR, write `PR #N 병합 대기` as the `다음 한 수` → "Cleanup — 병합 대기" in [todo-stage](../todo-stage/SKILL.md).
 3. If you were working in a worktree, confirm the branch was actually pushed (`git log origin/<branch>..<branch>` must be empty). The worktree directory itself does not follow you to another PC.

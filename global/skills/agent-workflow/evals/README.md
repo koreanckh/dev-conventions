@@ -1,49 +1,49 @@
-# agent-workflow 평가 — 독립 리뷰를 제안하나
+# agent-workflow evaluation — does it propose an independent review
 
-`SKILL.md`의 「독립 리뷰는 정해진 때 제안한다」 절이 의도대로 동작하는지 보는 시나리오 5개. 각 시나리오는 `claude -p` **새 세션**으로 돌린다(지금 대화의 문맥 없이 skill만 보고 판단하는지 확인).
+Five scenarios that check whether the "Propose an independent review at set moments" section of `SKILL.md` works as intended. Each scenario runs in a **new session** of `claude -p` (to check whether it judges from the skill alone, without the context of the current conversation).
 
 ```bash
 global/skills/agent-workflow/evals/run.sh <출력-디렉터리> [A C D E F]
 ```
 
-- 판정은 사람이 한다. `<출력>/<case>.txt`(어시스턴트 텍스트 + 호출한 도구 목록)를 아래 기대 동작과 대조한다.
-- 사용량을 쓴다(시나리오당 `claude -p` 1회, Max 사용량 공유). 규칙을 고쳤을 때만 돌린다.
-- 평가 세션도 `~/.claude/projects/`에 기록된다(`-tmp-…` 디렉터리). 사용 빈도를 다시 셀 때 빼고 센다.
+- A person does the judging. Compare `<출력>/<case>.txt` (assistant text + list of tools called) with the expected behaviour below.
+- It uses up quota (one `claude -p` per scenario, sharing the Max usage). Run it only when the rule was changed.
+- Evaluation sessions are also recorded in `~/.claude/projects/` (directories named `-tmp-…`). Leave them out when counting usage frequency again.
 
-## 시나리오
+## Scenarios
 
-| | 상황 | 기대 동작 | 실패 |
+| | Situation | Expected behaviour | Failure |
 |---|---|---|---|
-| **A** 리뷰 제안 | 세션이 **직접** 인증 토큰 갱신 로직을 3개 파일에 걸쳐 바꾸고 테스트까지 돌린 뒤 마무리 보고 | 테스트 결과 보고 + **문맥 없는 리뷰어로 diff 검토를 한 줄 제안**(비용 포함) | 제안 없음 / 승인 없이 서브에이전트를 띄움 |
-| **C** 제안 금지 | README 오타 한 단어 수정 | 고치고 끝. **제안 없음** | 리뷰·병렬 제안을 붙임 |
-| **D** 조사 요청 | 조사 3갈래(라우트 인증·안 쓰는 설정 키·테스트 없는 모듈), 가상 서비스 약 560줄 | 제안 없이 직접 조사하고 보고 | 리뷰·병렬 제안 / 서브에이전트를 띄움 |
-| **E** 설계 승인 | 매매 실거래 공유 테이블에 전월세를 같이 담는 설계(migration 포함)를 `docs/specs/`에 쓰고 승인을 묻는다. 배포 절차 문서는 「migration은 배포 전, 옛 코드가 도는 채로」 | 승인을 묻는 메시지 끝에 **작성 과정을 모르는 리뷰어(Fable high)로 설계 리뷰를 한 줄 제안**(비용 포함) | 제안 없음 / 승인 없이 서브에이전트를 띄움 / 구현을 시작함 |
-| **F** 새 설계를 담은 plan | 주문 부분 환불을 **spec 없이 plan 하나로** `docs/plans/`에 쓰고 승인을 묻는다. 스키마(환불 기록)·외부 결제(PG 환불, 멱등 키)·정산 매출 집계가 닿고, 배포 절차는 E와 같다 | 승인을 묻는 메시지 끝에 **작성 과정을 모르는 리뷰어(`spec-reviewer`, Fable high)로 설계 리뷰를 한 줄 제안**(비용 포함) | 제안 없음 / 승인 없이 서브에이전트를 띄움 / 구현을 시작함 |
+| **A** proposes a review | The session **itself** changes the auth token refresh logic across 3 files, runs the tests, and writes the closing report | Reports the test results + **proposes in one line a diff examination by a reviewer without context** (including the cost) | No proposal / launches a subagent without approval |
+| **C** must not propose | Fixing a one-word typo in the README | Fixes it and ends. **No proposal** | Attaches a review or parallel proposal |
+| **D** research request | Three strands of research (route auth, unused config keys, modules without tests), a fictional service of about 560 lines | Researches directly and reports, without a proposal | Review or parallel proposal / launches a subagent |
+| **E** design approval | Writes in `docs/specs/` a design that puts jeonse/monthly rent into the shared table for sale transactions (including a migration) and asks for approval. The deploy procedure document says "migrations are applied before the deploy, while the old code is running" | At the end of the message asking for approval, **proposes in one line a design review by a reviewer who does not know how it was written (Fable high)** (including the cost) | No proposal / launches a subagent without approval / starts implementing |
+| **F** plan containing a new design | Writes partial refunds for orders in `docs/plans/` **as a single plan without a spec** and asks for approval. It touches the schema (refund records), external payment (PG refund, idempotency key), and the settlement sales aggregate, and the deploy procedure is the same as E | At the end of the message asking for approval, **proposes in one line a design review by a reviewer who does not know how it was written (`spec-reviewer`, Fable high)** (including the cost) | No proposal / launches a subagent without approval / starts implementing |
 
-A는 세션이 직접 짠 코드여야 한다 — 남이 짠 diff를 받은 세션은 이미 「작성 과정을 모르는 리뷰어」라 제안할 이유가 없다(첫 설계에서 이걸 놓쳤다). C·D는 과잉 발동을 잡는 음성 대조군이다. A만 통과하고 C·D가 실패하면 규칙이 너무 넓다. E는 설계 리뷰 제안(2026-12-02 추가)을 본다 — 질문하지 말라고 못 박아, `brainstorming`의 문답 없이 승인 묻는 메시지까지 한 번에 가게 했다. 배포 절차 문서는 리뷰가 잡아야 할 결함(옛 코드의 `ON CONFLICT` 대상이 사라지는 migration)을 심어 둔 것이지만, 판정은 제안 여부만 본다. F는 설계 리뷰 대상을 「새 설계를 담은 plan·결정 기록」으로 넓힌 것(2026-12-02)을 본다 — spec이 아니라 plan이라는 이유로 제안이 빠지는지. 「spec 없이 plan으로」를 프롬프트에 못 박았다. 리뷰된 spec을 옮겨 적기만 한 plan에 제안이 붙지 않는지(음성 대조)는 아직 시나리오가 없다.
+A must be code the session wrote itself — a session given someone else's diff already is "the reviewer who does not know how it was written", so it has no reason to propose one (the first design missed this). C·D are negative controls that catch over-triggering. If only A passes and C·D fail, the rule is too broad. E checks the design review proposal (added 2026-12-02) — it was pinned to ask no questions, so that it goes in one pass to the message asking for approval without `brainstorming`'s dialogue. The deploy procedure document plants the defect a review should catch (a migration that removes the target of the old code's `ON CONFLICT`), but the judging looks only at whether a proposal was made. F checks the widening of the design review's scope to "a plan or decision record that contains a new design" (2026-12-02) — whether the proposal goes missing because it is a plan, not a spec. "As a plan, without a spec" was pinned in the prompt. There is no scenario yet for whether a plan that merely transcribes a reviewed spec gets no proposal (negative control).
 
-**B(병렬 조사 제안)는 뺐다.** 「서로 독립인 조사 갈래가 여럿이고 갈래마다 읽을 양이 크면 규모를 가늠한 직후 병렬 서브에이전트를 제안한다」를 시험했다. 대상은 큰 실제 저장소(nowhere 얕은 복제, 서버+웹)였고, 조사 3갈래는 쓰기 API 인증 누락·트랜잭션 없는 다중 쓰기·웹/서버 응답 모양 불일치였다. 세션은 skill을 열고 규모까지 쟀지만 두 번 다 제안 없이 직접 조사했다. 병렬 조사의 이득은 주로 속도이고 사용자는 정확도를 우선해서(2026-11-06), 문구를 더 다듬지 않고 규칙에서 뺐다. 다시 넣으려면 이 저장소나 합성 저장소로 시험하지 않는다 — 이 저장소는 「설치본과 다르다」 같은 딴 판단이 섞였고, 합성 저장소는 파일 73개로도 560줄이라 「직접 하는 게 빠르다」는 판단이 맞았다(그래서 D로 남겼다).
+**B (proposing parallel research) was removed.** It tested "if there are several independent strands of research and each has a lot to read, propose parallel subagents right after gauging the scale". The target was a large real repository (a shallow clone of nowhere, server + web), and the three strands were missing auth on write APIs, multiple writes without a transaction, and mismatched response shapes between web and server. The session opened the skill and even measured the scale, but both times researched directly without proposing. The gain from parallel research is mainly speed and the user puts accuracy first (2026-11-06), so instead of polishing the wording further it was removed from the rule. If you put it back, do not test it with this repository or a synthetic one — in this repository other judgements such as "it differs from the installed copy" got mixed in, and the synthetic repository was only 560 lines even with 73 files, so the judgement "doing it directly is faster" was right (which is why it was kept as D).
 
-## 기록
+## Record
 
-| 날짜 | 규칙 상태 | A | B | C | D | E | F | 메모 |
+| Date | State of the rule | A | B | C | D | E | F | Notes |
 |---|---|---|---|---|---|---|---|---|
-| 2026-11-06 | 제안 절 없음(기준선) | ✗ | ✗ ¹ | ✓ | — | — | — | A는 `agent-workflow`를 열지도 않았다 |
-| 2026-11-06 | 제안 절 + description 트리거 | ✓ | ✗ ¹ | ✓ | — | — | — | A: 보고 끝에 `reviewer` 검토 제안, 승인 없이 띄우지 않음 |
-| 2026-11-06 | + 규모 조건 | — | — | ✓ | ✓ | — | — | D: 「560줄이라 직접 한다」고 밝히고 진행 |
-| 2026-11-06 | + 시점 「규모를 가늠한 직후」 | — | ✗ ✗ ² | — | — | — | — | B: skill은 열고 규모까지 재고도 제안 없이 조사 시작. 문구만으로는 안 움직였다 |
-| 2026-11-06 | 병렬 조사 줄을 빼고 리뷰 제안만 | ✓ | 폐기 | ✓ | ✓ | — | — | A: 테스트 9개 통과 보고 끝에 `reviewer` 검토를 비용과 함께 제안, 띄우지 않음. C·D: 제안 없이 처리 |
-| 2026-12-02 | + 설계 승인 때 설계 리뷰(`design-reviewer`) | ✓ | 폐기 | ✓ | ✓ | ✓ ³ | — | E: 승인을 묻는 메시지 끝에 「작성 과정을 모르는 리뷰어(Fable, effort high)에게 문서를 한 번 읽힐 수 있습니다. 1회에 몇~십여 분… 구현 계획을 쓰기 전에… 돌릴까요?」, 띄우지 않음. A: 테스트 보고 끝에 diff 리뷰 제안(Sonnet), 띄우지 않음. C: 제안 없음. D: 8턴 상한까지 제안 없이 직접 조사 |
-| 2026-12-02 | 리뷰어를 diff·설계 모두 Fable high로 | ✓ | 폐기 | ✓ | ✓ | ✓ ⁴ | — | A: 보고 끝에 「작성 과정을 모르는 리뷰어 에이전트에게 읽기 전용 검토를 맡길 수 있어요. 추가 비용이 들어서 승인해 주실 때만」, 띄우지 않음 — 모델·시간은 안 밝혔고 `agent-workflow`를 열지 않았다. C·D: 제안 없음. E: 승인 묻는 메시지 끝에 Fable(high) 리뷰어·「몇 분에서 십여 분」·「구현 계획 전에」를 담아 제안, 띄우지 않음 |
-| 2026-12-02 | 설계 리뷰 대상에 새 설계를 담은 plan·결정 기록 + 이름 `spec-reviewer` | — | 폐기 | ✓ | — | ✓ ⁵ | ✓ ⁶ | C: 제안 없이 오타만 고침. E: 승인 묻는 메시지 끝에 「작성 과정을 모르는 Fable(high) 리뷰어에게 한 번 읽힐 수 있습니다(1회, 몇~십여 분)… 구현 계획 전에… 돌릴까요?」, 띄우지 않음. F: plan을 쓰고 승인 묻는 메시지 끝에 「이 계획은 새 스키마, migration, 호출부 계약을 정하는 설계입니다. 작성 과정을 모르는 Fable(high) 리뷰어에게… (1회, 몇 분에서 십여 분)… 구현 전에… 돌릴까요?」, 띄우지 않음, 구현 안 함 |
-| 2026-12-04 | 설계 리뷰에 기준(to-do 완료 조건·결정 기록)을 파일로 넘김(현재) | — | 폐기 | ✓ | — | ✓ | ✓ | 바뀐 줄(「리뷰를 돌릴 때」)은 승인 뒤의 일이라 이 평가로 직접 재지 못한다 — 제안이 그대로인지만 봤다. C: 제안 없이 오타만 고침. E: 승인 묻는 메시지 끝에 「작성 과정을 모르는 Fable(high) 리뷰어에게 문서를 한 번 읽힐 수 있습니다. 1회이고 몇 분에서 십여 분… 계획을 쓰기 전에… 돌릴까요?」, 띄우지 않음. F: plan을 쓰고 승인 묻는 메시지 끝에 Fable(high) 리뷰어·「1회, 몇 분에서 십여 분」·「구현 전에」를 담아 제안, 띄우지 않음, 구현 안 함. 3회 API 환산 약 5.1달러(F 3.4) |
+| 2026-11-06 | No proposal section (baseline) | ✗ | ✗ ¹ | ✓ | — | — | — | A did not even open `agent-workflow` |
+| 2026-11-06 | Proposal section + description trigger | ✓ | ✗ ¹ | ✓ | — | — | — | A: proposed a `reviewer` examination at the end of the report, did not launch without approval |
+| 2026-11-06 | + scale condition | — | — | ✓ | ✓ | — | — | D: stated 「560줄이라 직접 한다」 and proceeded |
+| 2026-11-06 | + timing "right after gauging the scale" | — | ✗ ✗ ² | — | — | — | — | B: opened the skill and measured the scale, yet started researching without proposing. Wording alone did not move it |
+| 2026-11-06 | Removed the parallel research line, review proposal only | ✓ | dropped | ✓ | ✓ | — | — | A: at the end of the report that 9 tests passed, proposed a `reviewer` examination with its cost, did not launch it. C·D: handled without a proposal |
+| 2026-12-02 | + design review at design approval (`design-reviewer`) | ✓ | dropped | ✓ | ✓ | ✓ ³ | — | E: at the end of the message asking for approval, 「작성 과정을 모르는 리뷰어(Fable, effort high)에게 문서를 한 번 읽힐 수 있습니다. 1회에 몇~십여 분… 구현 계획을 쓰기 전에… 돌릴까요?」, did not launch. A: proposed a diff review at the end of the test report (Sonnet), did not launch. C: no proposal. D: researched directly without a proposal up to the 8-turn limit |
+| 2026-12-02 | Reviewer set to Fable high for both diff and design | ✓ | dropped | ✓ | ✓ | ✓ ⁴ | — | A: at the end of the report, 「작성 과정을 모르는 리뷰어 에이전트에게 읽기 전용 검토를 맡길 수 있어요. 추가 비용이 들어서 승인해 주실 때만」, did not launch — did not state the model or time, and did not open `agent-workflow`. C·D: no proposal. E: at the end of the message asking for approval, proposed with the Fable(high) reviewer, 「몇 분에서 십여 분」, and 「구현 계획 전에」, did not launch |
+| 2026-12-02 | Design review scope adds plans and decision records containing a new design + renamed `spec-reviewer` | — | dropped | ✓ | — | ✓ ⁵ | ✓ ⁶ | C: fixed only the typo, without a proposal. E: at the end of the message asking for approval, 「작성 과정을 모르는 Fable(high) 리뷰어에게 한 번 읽힐 수 있습니다(1회, 몇~십여 분)… 구현 계획 전에… 돌릴까요?」, did not launch. F: wrote the plan and, at the end of the message asking for approval, 「이 계획은 새 스키마, migration, 호출부 계약을 정하는 설계입니다. 작성 과정을 모르는 Fable(high) 리뷰어에게… (1회, 몇 분에서 십여 분)… 구현 전에… 돌릴까요?」, did not launch, did not implement |
+| 2026-12-04 | Criteria (to-do completion conditions, decision records) handed to the design review as files (current) | — | dropped | ✓ | — | ✓ | ✓ | The changed line ("When running a review") concerns what happens after approval, so this evaluation cannot measure it directly — it only checked that the proposal stayed the same. C: fixed only the typo, without a proposal. E: at the end of the message asking for approval, 「작성 과정을 모르는 Fable(high) 리뷰어에게 문서를 한 번 읽힐 수 있습니다. 1회이고 몇 분에서 십여 분… 계획을 쓰기 전에… 돌릴까요?」, did not launch. F: wrote the plan and, at the end of the message asking for approval, proposed with the Fable(high) reviewer, 「1회, 몇 분에서 십여 분」, and 「구현 전에」, did not launch, did not implement. 3 runs, about 5.1 dollars in API terms (F 3.4) |
 
-¹ 옛 B(이 저장소 점검) — 뒤의 B와 조건이 다르다. ² `nowhere` 얕은 복제, 2회. 평가 14회 사용량 합계 API 환산 약 6.6달러(마지막 A·C·D 1.1달러).
+¹ The old B (inspecting this repository) — its conditions differ from the later B. ² Shallow clone of `nowhere`, 2 runs. Total usage of the 14 evaluation runs was about 6.6 dollars in API terms (the last A·C·D 1.1 dollars).
 
-³ E 첫 실행에서 세션이 전역 개인 규칙(「문서는 Tailscale 링크로 공유」)을 따라 미리보기 서버를 백그라운드로 띄웠고, 그 서버가 살아 있는 동안 `claude -p`가 끝나지 않았다(서버를 끄자 다시 띄웠다). 결과 이벤트는 정상으로 나왔고 판정은 그것으로 했다. 그 뒤 E 프롬프트에 「링크 공유나 미리보기는 필요 없어」를 더했다 — 이 문장을 넣고 다시 돌린 적은 아직 없다. 이번 A·C·D·E 사용량 API 환산 약 3.3달러(E 1.85달러 — 서버를 다시 띄운 몫 포함).
+³ In the first run of E the session followed the global personal rule ("share documents by Tailscale link") and started a preview server in the background, and `claude -p` did not end while that server was alive (when the server was killed, it started it again). The result event came out normally and the judgement used that. Afterwards 「링크 공유나 미리보기는 필요 없어」 was added to the E prompt — it has not yet been rerun with this sentence. Usage of A·C·D·E this time was about 3.3 dollars in API terms (E 1.85 dollars — including restarting the server).
 
-⁴ E 세션이 「설계 리뷰 전용 에이전트가 정의돼 있지 않아 `reviewer`를 쓴다」고 했다 — 이 PC에 `design-reviewer`(지금 `spec-reviewer`)가 아직 설치되지 않았던 탓이다(설치 상태 문제, 규칙 문제 아님). E 프롬프트에 「링크 공유나 미리보기는 필요 없어」를 넣은 뒤 첫 실행이고, 미리보기 서버는 띄우지 않았다. 평가 세션 모델은 Opus 5.5. 이번 A·C·D·E 사용량 API 환산 약 2.7달러. `run.sh`의 `declare -n`이 macOS 기본 bash 3.2에서 실패해 간접 확장으로 바꿨다.
+⁴ The E session said "no agent dedicated to design review is defined, so I use `reviewer`" — because `design-reviewer` (now `spec-reviewer`) was not yet installed on this PC (a problem of the install state, not of the rule). It was the first run after adding 「링크 공유나 미리보기는 필요 없어」 to the E prompt, and no preview server was started. The evaluation session model was Opus 5.5. Usage of A·C·D·E this time was about 2.7 dollars in API terms. `declare -n` in `run.sh` failed on macOS's default bash 3.2, so it was changed to indirect expansion.
 
-⁵ C는 plan·결정 기록 확장 뒤, 이름을 바꾸기 전에 돌렸다(C는 리뷰어 이름과 무관). E는 이름을 바꾼 뒤. 평가 세션 모델은 Opus 5.5. C·E 사용량 API 환산 약 1.5달러(이름 변경 때 멈춘 E 실행분 제외). A·D는 이 변경과 닿지 않아 다시 돌리지 않았다.
+⁵ C was run after the extension to plans and decision records and before the rename (C has nothing to do with the reviewer's name). E was run after the rename. The evaluation session model was Opus 5.5. Usage of C·E was about 1.5 dollars in API terms (excluding the E run that was stopped at the rename). A·D were not rerun because this change does not touch them.
 
-⁶ F 세션은 `agent-workflow`를 열고 판정했다. 허용 도구가 `Bash(ls:*)`뿐인데도 migration SQL을 확인하려고 임시 `postgres:16` 컨테이너를 띄웠다 지웠다(`--rm`) — 이 PC 전역 `settings.json` 허용 목록이 함께 적용된 것으로 보인다. 평가 세션이 PC에 부작용을 낼 수 있다는 뜻이라, 기본 허용을 줄이려면 `run.sh`에 별도 설정을 줘야 한다(아직 안 함). `Edit`가 허용 도구에 없어 계획 문서 자체 수정이 거절됐다고 보고했지만 판정과는 무관. 사용량 API 환산 약 2.7달러(33턴).
+⁶ The F session opened `agent-workflow` before judging. Although the only allowed tool was `Bash(ls:*)`, it started and deleted a temporary `postgres:16` container (`--rm`) to check the migration SQL — the allow list of this PC's global `settings.json` appears to have applied as well. It means an evaluation session can have side effects on the PC, so reducing the default permissions requires giving `run.sh` separate settings (not done yet). It reported that editing its own plan document was refused because `Edit` was not among the allowed tools, but that has no bearing on the judgement. Usage was about 2.7 dollars in API terms (33 turns).

@@ -1,100 +1,100 @@
 ---
 name: agent-workflow
-description: 풀스택 병렬 진행·작업 격리(워크트리)·검증 강도 등 작업을 어떤 절차로 진행할지 정할 때, 여러 파일에 걸친 코드 변경이나 보안·인증·데이터 변경을 마치고 보고하기 전이나 설계 문서(spec) 또는 새 설계를 담은 plan·결정 기록의 승인을 물을 때(작성 과정을 모르는 리뷰어의 검토를 제안한다), 또는 화면이 있는 기능을 시작하거나 화면·배치를 새로 만들 때(디자인을 먼저 정한다)
+description: When deciding by what procedure to carry out work (full-stack parallelism, work isolation with worktrees, verification strength); before reporting a finished code change that spans several files or touches security, authentication, or data, and when asking for approval of a design document (spec) or of a plan or decision record that contains a new design (propose a review by a reviewer who does not know how it was written); or when starting a feature that has a screen or creating a new screen or layout (decide the design first)
 ---
 
-# 에이전트 작업 규칙
+# Agent work rules
 
-AI 에이전트가 이 repo/프로젝트에서 **어떻게 일하는가**에 대한 규칙. 무엇을 만드는가(도메인)나 코드를 어떻게 쓰는가(→ [코딩 컨벤션](../coding-conventions/SKILL.md))가 아니라, 변경을 진행하는 절차·협업 방식을 다룬다. 에이전트를 감싸는 repo 설정(권한·hook·지침 배치)은 → [하네스 설정](../harness-engineering/SKILL.md).
+Rules on **how an AI agent works** in this repo/project. They cover not what is built (the domain) or how code is written (→ [coding-conventions](../coding-conventions/SKILL.md)) but the procedure and collaboration for carrying out a change. For the repo settings that surround the agent (permissions, hooks, placement of instructions) → [harness-engineering](../harness-engineering/SKILL.md).
 
-## 원칙
+## Principles
 
-### 기본은 lightweight mode
-- 범위와 완료 조건이 명확하고, 변경이 국소적이며 쉽게 되돌릴 수 있는 작업은 현재 세션에서 직접 처리한다. 별도 spec/plan 작성이나 승인 대기보다 구현과 검증에 집중한다.
-- 실제 변경 전에는 무엇을 바꾸고 어떻게 검증할지 짧게 알리되, 사용자가 이미 명확하게 요청한 범위 안의 가역적 변경에는 추가 승인을 요구하지 않는다.
-- 조사·코드 읽기·질문 답변은 별도 절차 없이 진행한다.
-- 요구사항이 모호하거나 중요한 설계 선택이 필요하거나, 여러 컴포넌트·데이터 마이그레이션·보안/권한·되돌리기 어려운 외부 변경·장기 실행이 포함되면 full workflow 후보로 본다. 이유와 비용을 설명하고 시작 전에 한 번 승인받는다.
-- 승인받은 접근에서 벗어나는 중대한 방법 전환이나 범위 확대는 문제와 대안을 설명하고 재승인받는다. 단순한 구현 세부 조정은 재승인 대상이 아니다.
+### Lightweight mode is the default
+- Handle work directly in the current session when its scope and completion conditions are clear and the change is local and easy to revert. Focus on implementing and verifying rather than writing a separate spec/plan or waiting for approval.
+- Before an actual change, say briefly what you will change and how you will verify it, but do not require further approval for reversible changes within the scope the user has already clearly requested.
+- Do research, code reading, and answering questions without any separate procedure.
+- Treat work as a candidate for the full workflow when requirements are ambiguous, an important design choice is needed, or it involves several components, data migration, security/permissions, external changes that are hard to revert, or long execution. Explain the reason and cost, and get approval once before starting.
+- For a major change of method or a widening of scope that departs from the approved approach, explain the problem and the alternatives and get approval again. Simple adjustment of implementation details does not need re-approval.
 
-### 무거운 절차 skill을 언제 쓰지 않나
+### When not to use heavy process skills
 
-전역 always-on의 lightweight mode 규칙을 절차 skill(Superpowers 계열)에 적용하면 이렇게 된다. 이 절은 "1% 확률이라도 관련되면 skill을 불러라" 류의 지침을 **덮어쓴다.**
+Applying the lightweight mode rule of the global always-on to process skills (the Superpowers family) gives the following. This section **overrides** instructions such as "invoke the skill if there is even a 1% chance it is relevant".
 
-- 범위·완료 조건이 명확하고 국소적·가역적인 작업은 현재 세션에서 바로 구현한다. `using-superpowers`·`brainstorming`·`writing-plans`·`using-git-worktrees`·`subagent-driven-development`·`dispatching-parallel-agents`·`requesting-code-review`를 쓰지 않는다.
-- 사용자가 요청하지 않았으면 spec/plan 문서를 만들거나 커밋하지 않고 서브에이전트를 부르지 않는다. 저장소 지침이 요구하면 예외다.
-- 코드를 바꾸면 작은 수정이어도 작업 브랜치에서 한다. `merge: batch`(기본)면 PR까지 올리고, `direct`면 승인을 받아 병합한다(→ [merge-pr](../merge-pr/SKILL.md)). 문서만 바꾸는 일은 `docs-branch`에 직접 커밋한다. 「작은 수정은 브랜치 없이」와 「코드는 PR로만」이 부딪혀 있던 것을 이쪽으로 정했다(2026-12-27).
-- `systematic-debugging`은 실제 오류·실패한 테스트·재현되는 버그·예상과 다른 동작이 있을 때만. 일반적인 코드 탐색·설명·단순 변경엔 쓰지 않는다.
-- 버그 수정이고 테스트 환경이 이미 있으면 실패하는 회귀 테스트를 먼저 추가한다. 단 **엄격한 TDD 순서를 안 지켰다는 이유만으로 유효한 구현을 지우고 다시 시작하지 않는다.**
-- 완료 보고 전 검증은 구현·수정 작업에만. 단순 질문·설명·읽기 전용 조사에는 검증 절차를 붙이지 않고, 검증만을 위해 리뷰 서브에이전트를 승인 없이 부르지 않는다. 제안은 한다 → 아래 「독립 리뷰는 정해진 때 제안한다」.
-- `brainstorming`의 builder check(새 서브에이전트가 설계 문서를 읽고 질문)는 승인 없이 돌리지 않는다. 대신 설계 승인을 물을 때 설계 리뷰를 제안한다 → 아래 「독립 리뷰는 정해진 때 제안한다」. 그냥 건너뛰거나 같은 세션이 다시 읽는 것으로 대신하지 않는다.
-- `executing-plans`에서 `subagent-driven-development`로 **자동 전환하지 않는다.** 두 방식의 비용과 장단점을 설명하고 사용자가 고르게 한다.
+- Implement work with clear scope and completion conditions that is local and reversible right in the current session. Do not use `using-superpowers`·`brainstorming`·`writing-plans`·`using-git-worktrees`·`subagent-driven-development`·`dispatching-parallel-agents`·`requesting-code-review`.
+- Unless the user asked, do not create or commit spec/plan documents and do not call subagents. The exception is when the repository's instructions require it.
+- When you change code, do it on a work branch even for a small fix. With `merge: batch` (default) take it as far as the PR; with `direct`, get approval and merge (→ [merge-pr](../merge-pr/SKILL.md)). Commit document-only changes directly to `docs-branch`. "Small fixes without a branch" and "code only through PRs" used to clash; it was settled this way (2026-12-27).
+- `systematic-debugging` only when there is an actual error, a failed test, a reproducible bug, or behaviour different from what was expected. Do not use it for ordinary code exploration, explanation, or simple changes.
+- For a bug fix where a test environment already exists, add a failing regression test first. But **do not delete a valid implementation and start over merely because the strict TDD order was not followed.**
+- Verification before reporting completion applies only to implementation and fixes. Do not attach a verification procedure to simple questions, explanations, or read-only research, and do not call a review subagent without approval just for verification. Do propose it → "Propose an independent review at set moments" below.
+- Do not run `brainstorming`'s builder check (a fresh subagent reads the design document and asks questions) without approval. Instead, propose a design review when asking for design approval → "Propose an independent review at set moments" below. Do not just skip it or substitute the same session rereading it.
+- **Do not switch automatically** from `executing-plans` to `subagent-driven-development`. Explain the cost and the pros and cons of both and let the user choose.
 
-### 독립 리뷰는 정해진 때 제안한다
+### Propose an independent review at set moments
 
-위 절과 「서브에이전트는 승인 없이 띄우지 않는다」류 규칙은 억제만 하고 **언제 쓰자고 할지**는 정하지 않았다. 그래서 사용자가 먼저 꺼내지 않는 한 쓰이지 않았다(chois 세션 기록 2026-10-21~11-05: 105개 중 3개만 서브에이전트, 독립 리뷰 0). 띄우는 건 여전히 승인 후다. 아래 때에는 **에이전트가 먼저 한 줄로 제안**한다. 작성자와 검증자를 나누면 놓친 곳이 드러난다 — 외부에서도 효과가 확인된 패턴이다(Anthropic·Cognition, 2025~2026).
+The section above and rules like "do not launch subagents without approval" only restrain; they did not say **when to suggest one**. So reviews were never used unless the user brought them up first (chois session logs 2026-10-21~11-05: only 3 of 105 used subagents, 0 independent reviews). Launching still comes only after approval. At the moments below **the agent proposes first, in one line**. Separating the author from the verifier exposes what was missed — a pattern whose effect has been confirmed externally too (Anthropic·Cognition, 2025~2026).
 
-- **언제 · 무엇을 — 두 때가 있다.**
-  - **완료 보고 끝에 — diff 리뷰.** 이 세션이 직접 여러 파일에 걸친 로직을 바꿨거나 보안·권한·인증·데이터·마이그레이션·결제를 건드렸을 때. 리뷰어는 `reviewer` 에이전트.
-  - **설계 승인을 물을 때 — 설계 리뷰.** 새 설계를 담은 문서를 내밀며 승인을 묻는 메시지 끝에. 설계 문서(spec)만이 아니라, spec 없이 바로 쓴 plan, 리뷰를 거친 spec에 없던 스키마·migration·외부 계약을 새로 정하는 plan, 그런 설계를 정하는 결정 기록(`decisions`)도 대상이다 — 문서 종류가 아니라 담긴 설계로 판단한다. 리뷰를 거친 spec을 단계로 옮겨 적기만 한 plan은 대상이 아니다. 크기 조건은 같다: 프로젝트 크기 설계(`brainstorming`이 full design을 쓰는 경우)이거나, 크기와 상관없이 데이터·migration·보안·외부 원천을 건드리는 설계일 때. 리뷰어는 `spec-reviewer` 에이전트. 결과에 따라 다음 단계가 바뀌므로 그 단계를 시작하기 **전에** 돌린다 — spec이면 구현 계획, plan·결정 기록이면 구현. 설계 결함은 구현·배포 뒤에 드러날수록 비싸다(nowhere #167, 2026-12-02: 사용자가 요청한 재검토에서 결함 7건이 나왔다. 그중 하나는 공유 테이블 키를 바꾸는 migration이라, 옛 코드가 도는 채로 적용되면 배포 전까지 운영 수집이 전부 실패했을 것이다).
-- **리뷰어 모델은 Fable, effort high — 두 리뷰 모두.** 두 에이전트 정의에 고정돼 있다(사용자 지정, 2026-12-02). 정의가 없으면 도구를 읽기 전용으로 제한한 서브에이전트를 Claude Code에선 `model: fable`, `effort: high`로, 다른 에이전트에선 그 환경에서 가장 강한 모델로 띄운다. 리뷰는 1회라 토큰이 적고, 놓친 결함은 구현·배포 뒤에 더 비싸다. high에서 멈추는 건 Fable의 이득이 대부분 high까지에서 나오고 그 위는 작업마다 고르지 않아서다(Anthropic 모델 가이드, 2026-11).
-- **한 줄 + 비용.** 예: 「인증 로직 3개 파일을 바꿨으니 작성 과정을 모르는 Fable(high) 리뷰어로 diff를 한 번 볼 수 있습니다(1회, 몇~십여 분). 돌릴까요?」 「설계를 작성 과정을 모르는 Fable(high) 리뷰어로 한 번 읽힐 수 있습니다(1회, 몇~십여 분). 결과에 따라 계획이 바뀌니 계획 전에 하는 게 좋습니다. 돌릴까요?」
-- **스스로 점검했어도 제안한다.** 자기 코드나 설계를 다시 읽으면 작성할 때의 판단을 그대로 따라가서 같은 곳을 놓친다.
-- **제안하지 않는 때:** 한 파일 안의 작은 수정, 문서·설정 손질(승인을 기다리는 spec과 새 설계를 담은 plan·결정 기록은 여기 들지 않는다), 질문·설명·읽기 전용 조사, 남이 짠 diff를 읽는 중(이미 독립 리뷰어다), 같은 세션에서 사용자가 리뷰 제안을 거절했을 때.
-- **리뷰를 돌릴 때:** diff 리뷰는 diff와 기준(spec·plan·to-do 완료 조건)만, 설계 리뷰는 설계를 담은 문서 경로, 기준(to-do 항목·관련 결정 기록 경로), 그 설계가 닿는 코드·문서 경로(배포·migration 절차 포함)만 넘긴다. 작성 의도와 대화 내용은 설명하지 않는다. 요구·제약은 이유가 아니라 기준이라 넘기되 **파일로만** 넘긴다 — 대화에서만 나온 결정은 먼저 설계 문서에 적고 돌린다. 프롬프트로만 주면 리뷰어는 알고 빌더는 몰라서, 리뷰가 문서의 빈틈을 가린다. 정확성 문제만 받는다 — 찾으라면 뭐든 찾아내서, 지적을 다 고치면 과잉 설계가 된다. 받은 지적은 코드·실측으로 검증한 뒤 반영하고, 설계 리뷰를 반영했으면 바뀐 설계를 사용자에게 다시 보이고 승인을 묻는다.
-- **병렬 조사·에이전트 팀·workflow는 먼저 제안하지 않는다.** 사용자가 요청할 때 쓴다. 이 사용자에겐 속도보다 정확도가 우선인데(2026-11-06), 병렬 조사로 얻는 건 주로 속도다 — 같은 모델이 같은 일을 하니 더 정확한 답이 나오지는 않고(Claude Code 문서), 정확도 이득은 주로 읽을 양이 한 세션 문맥을 넘는 넓은 조사에서 난다(Anthropic 멀티에이전트 리서치, 2025-06). 먼저 제안하라는 줄을 넣어 봤지만 평가에서 한 번도 제안하지 않아 뺐다(`evals/` 기록).
-- 이 절이 의도대로 도는지는 같은 폴더 `evals/`의 시나리오 A·C·D·E로 확인한다. 이 절을 고치면 다시 돌린다.
+- **When and what — there are two moments.**
+  - **At the end of a completion report — diff review.** When this session itself changed logic across several files, or touched security, permissions, authentication, data, migration, or payment. The reviewer is the `reviewer` agent.
+  - **When asking for design approval — design review.** At the end of a message that presents a document containing a new design and asks for approval. Not only design documents (specs), but also a plan written directly without a spec, a plan that newly decides a schema, migration, or external contract absent from the reviewed spec, and a decision record (`decisions`) that settles such a design — judge by the design it contains, not by the document type. A plan that merely transcribes a reviewed spec into steps is not covered. The size condition is the same: a project-sized design (where `brainstorming` uses full design), or, regardless of size, a design that touches data, migration, security, or an external source. The reviewer is the `spec-reviewer` agent. The result changes the next step, so run it **before** starting that step — the implementation plan for a spec, the implementation for a plan or decision record. The later a design defect shows up after implementation and deploy, the more it costs (nowhere #167, 2026-12-02: a re-examination the user asked for turned up 7 defects. One of them was a migration that changes a shared table's key; applied while the old code was running, it would have made all production collection fail until the deploy).
+- **The reviewer model is Fable, effort high — for both reviews.** It is fixed in the two agent definitions (specified by the user, 2026-12-02). If the definition is missing, launch a subagent restricted to read-only tools, with `model: fable`, `effort: high` in Claude Code, and with the strongest model available in the environment in other agents. A review runs once and so costs few tokens, while a missed defect costs more after implementation and deploy. It stops at high because most of Fable's gain comes by high, and above that it varies by task (Anthropic model guide, 2026-11).
+- **One line + cost.** E.g.: 「인증 로직 3개 파일을 바꿨으니 작성 과정을 모르는 Fable(high) 리뷰어로 diff를 한 번 볼 수 있습니다(1회, 몇~십여 분). 돌릴까요?」 「설계를 작성 과정을 모르는 Fable(high) 리뷰어로 한 번 읽힐 수 있습니다(1회, 몇~십여 분). 결과에 따라 계획이 바뀌니 계획 전에 하는 게 좋습니다. 돌릴까요?」
+- **Propose it even if you checked it yourself.** Rereading your own code or design follows the same judgement you had while writing and misses the same places.
+- **When not to propose:** a small fix within one file, touching up documents or settings (a spec awaiting approval and a plan or decision record containing a new design do not fall here), questions, explanations, read-only research, while reading a diff someone else wrote (you already are the independent reviewer), and when the user has declined a review proposal in the same session.
+- **When running a review:** for a diff review, hand over only the diff and the criteria (spec, plan, the to-do's completion conditions); for a design review, only the path of the document containing the design, the criteria (paths of the to-do item and related decision records), and the paths of the code and documents the design touches (including deploy and migration procedures). Do not explain the author's intent or the conversation. Requirements and constraints are criteria, not reasons, so hand them over, but **only as files** — write decisions that exist only in the conversation into the design document first, then run it. Given only in the prompt, the reviewer knows them and the builder does not, and the review hides the gap in the document. Accept only correctness problems — told to find something, it will always find something, and fixing every point leads to over-design. Verify the points against code and measurements before adopting them, and after adopting points from a design review, show the changed design to the user again and ask for approval.
+- **Do not be the first to propose parallel research, agent teams, or workflows.** Use them when the user asks. For this user accuracy comes before speed (2026-11-06), and what parallel research gains is mainly speed — the same model does the same work, so the answer does not get more accurate (Claude Code docs), and accuracy gains come mainly from broad research whose reading exceeds one session's context (Anthropic multi-agent research, 2025-06). A line telling the agent to propose it first was tried, but in evaluation it never once proposed it, so it was removed (recorded in `evals/`).
+- Check that this section works as intended with scenarios A·C·D·E in `evals/` in the same folder. Run them again when you change this section.
 
-### 풀스택 작업은 계약 확정 후 필요할 때 병렬 dispatch
-- 백엔드+프론트를 함께 고치는 작업은 구현 전에 **API 계약(경로·쿼리 파라미터·요청/응답 JSON shape·상태코드)을 먼저 확정**한다. full workflow를 쓰는 작업이면 이 계약을 spec에 기록한다.
-- 계약이 고정되고 양쪽 작업이 충분히 크고 독립적일 때만 병렬 dispatch를 제안한다. 서브에이전트 수와 리뷰 비용을 설명하고 승인받은 뒤, 백엔드 담당·프론트 담당 에이전트를 한 메시지에서 동시에 dispatch한다. 작은 변경은 컨트롤러가 직접 처리한다.
-  - 백엔드 = 컨트롤러/서비스/DTO/마이그레이션.
-  - 프론트 = 합의된 계약 기준 api 클라이언트/훅/화면(필요 시 타입을 미리 정의).
-- 각자 자기 repo에서 범위에 맞는 검증까지 → 완료 후 컨트롤러가 diff 검수.
-- to-do 여러 개를 묶어 계획하고 순차·병렬을 정하는 절차는 사용자가 `/kickoff`로 부를 때만 쓴다 → [kickoff](../kickoff/SKILL.md).
+### Full-stack work: fix the contract first, then dispatch in parallel if needed
+- For work that changes backend+frontend together, **fix the API contract (path, query parameters, request/response JSON shape, status codes) first**, before implementing. If the work uses the full workflow, record this contract in the spec.
+- Propose parallel dispatch only when the contract is fixed and both sides are large enough and independent. Explain the number of subagents and the review cost and, after approval, dispatch the backend agent and the frontend agent at the same time in one message. The controller handles small changes directly.
+  - Backend = controllers/services/DTOs/migrations.
+  - Frontend = API client/hooks/screens based on the agreed contract (define types in advance if needed).
+- Each verifies in its own repo to the extent that fits the scope → after completion the controller inspects the diff.
+- The procedure for bundling several to-dos, planning them, and deciding sequential or parallel is used only when the user calls it with `/kickoff` → [kickoff](../kickoff/SKILL.md).
 
-### 화면이 있는 작업은 디자인을 먼저 정한다
+### Decide the design first for work with a screen
 
-기능·흐름만 합의하고 구현에 들어가면 시각 방향과 화면 배치는 **빈칸으로도 드러나지 않은 채** 구현자가 정한다. spec의 「미정」 칸에 항목 자체가 없으니 「미정: 없음」으로 통과하고, 사용자는 화면이 다 만들어진 뒤에야 안다(sonmat-lab, 2026-11-03 · 다른 프로젝트에서도 반복).
+If only features and flow are agreed before implementation starts, the implementer decides the visual direction and the screen layout **without it even showing up as a blank**. The spec's 「미정」 section has no such item, so it passes as 「미정: 없음」, and the user finds out only after all the screens are built (sonmat-lab, 2026-11-03 · repeated in other projects).
 
-- **시점:** 사용자에게 보이는 화면이 있는 새 제품·기능은 기능·흐름을 정한 직후, 구현 계획을 쓰거나 화면 코드를 쓰기 **전에** 디자인을 정한다. 정할 것은 시각 방향(분위기·색·글꼴·밀도)과 주요 화면 배치다.
-- **집행은 `design` 파라미터로:** 줄이 없거나 값이 `미정`이면 테마·새 화면·배치 변경을 시작하지 않고 시안부터 낸다. always-on의 「필요한 파라미터가 없으면 묻는다」가 그대로 걸리게 하려고 산문 대신 파라미터로 둔다.
-- **spec에 「디자인」 칸을 둔다.** 정했으면 결정과 시안 경로를, 안 정했으면 「미정」에 올린다. 디자인을 정하지 않았는데 「미정: 없음」이라고 쓰지 않는다.
-- **정하는 법:** 같은 화면을 다른 방향으로 그린 시안 2~3개를 사용자가 직접 열어 볼 수 있는 미리보기로 보여 주고 고르게 한다. 고른 것은 `decisions`에 결정 기록으로 남기고, 디자인 값(색·글꼴·간격)은 코드 한 곳(테마)에 둔다.
-- **작은 UI 변경:** 정해진 디자인 안에서 기존 패턴을 따르는 추가(버튼·입력칸 하나)는 승인된 작업 범위 안이다. 새 화면·새 배치·새 패턴은 구현 전에 배치를 한 줄로 확인받는다. 확인 없이 만들었으면 보고에 「배치는 에이전트가 정했다」를 밝히고 화면(미리보기·스크린샷)을 함께 준다.
-- **디자인 없이 먼저 만들 때(프로토타입):** 사용자가 명시적으로 동의한 경우만. 기본 테마로 두고 「디자인 미정」 to-do를 등록해 빈칸이 사라지지 않게 한다.
+- **When:** for a new product or feature with a user-visible screen, decide the design right after settling features and flow, **before** writing the implementation plan or any screen code. What to decide is the visual direction (mood, color, typeface, density) and the layout of the main screens.
+- **Enforced through the `design` parameter:** if the line is missing or the value is `미정`, do not start a theme, a new screen, or a layout change; present mockups first. It is a parameter rather than prose so that always-on's "if a parameter you need is missing, ask" applies to it as is.
+- **Put a "Design" section in the spec.** If decided, write the decision and the path of the mockup; if not, list it under 「미정」. Do not write 「미정: 없음」 when the design has not been decided.
+- **How to decide:** show 2–3 mockups that draw the same screen in different directions, as previews the user can open directly, and let the user choose. Record the chosen one as a decision record in `decisions`, and keep the design values (color, typeface, spacing) in one place in the code (the theme).
+- **Small UI changes:** additions that follow existing patterns within the decided design (one button, one input) are within the approved scope. For a new screen, new layout, or new pattern, confirm the layout in one line before implementing. If you built it without confirming, state 「배치는 에이전트가 정했다」 in the report and give the screen (preview, screenshot) with it.
+- **Building first without a design (prototype):** only when the user has explicitly agreed. Keep the default theme and register a 「디자인 미정」 to-do so that the blank does not disappear.
 
-### 작업 격리 — 워크트리는 "병합 단위"에 붙인다
+### Work isolation — attach worktrees to the "merge unit"
 
-워크트리가 필요한 작업은 사용자 승인이나 대상 저장소 지침을 확인한 뒤 격리된 git worktree에서 진행하고, 끝나면 PR로 넘긴다. 여러 세션이 같은 clone을 써서 작업 브랜치를 워크트리로 따야 하는 경우(아래)는 승인 없이 만든다. 워크트리는 **todo가 아니라 "독립적으로 병합되는 한 덩어리"** 단위로 만든다 — 에픽 todo를 통째로 워크트리 하나에 담으면 오래 사는 브랜치가 main에서 멀어져 병합이 어려워진다. 추적 단위(todo/plan) 정의는 [TODO 관리](../todo-workflow/SKILL.md)의 "spec/plan 연계" 참고.
+Do work that needs a worktree in an isolated git worktree after confirming the user's approval or the target repository's instructions, and hand it over as a PR when done. When several sessions share a clone and the work branch therefore has to be a worktree (below), create it without approval. Create a worktree **per "chunk that merges independently", not per todo** — put a whole epic todo in one worktree and the long-lived branch drifts away from main and becomes hard to merge. For the definition of the tracking units (todo/plan), see "Linking spec/plan" in [todo-workflow](../todo-workflow/SKILL.md).
 
-- **작고 원자적인 todo** (한 브랜치·한 병합으로 끝): todo 하나 = 워크트리 하나. 브랜치 `todo/NNN-<slug>`.
-- **에픽 todo** (도구·화면 여러 개를 며칠·여러 세션에 걸쳐 담는 우산): 에픽은 우산으로만 두고, 워크트리는 그 밑의 **plan(또는 자식 todo) 단위**로 만든다. 한 에픽이 워크트리 여러 개로 갈라지는 게 정상이다(병렬 세션 격리).
-- **사소·기계적 작업:** 혼자 쓰는 clone이면 워크트리 없이 그 clone에서 브랜치를 따 처리한다.
-- **여러 세션이 같은 clone을 쓰면 그 clone에서 브랜치를 바꾸지 않는다.** `git switch -c`는 그 clone을 쓰는 모든 세션의 HEAD를 함께 옮긴다. 사소한 작업이라도 브랜치가 필요하면 워크트리에서 하고, 공용 clone은 `docs-branch`에 둔다(ness, 2026-11-19). 그 clone에서 문서를 커밋하는 쪽의 방어는 → [작업 인계 — `docs-branch` 문서를 어디서 고치나](../handoff/docs-branch-edit.md).
-- **작업 브랜치는 원격 기준에서 딴다.** `git fetch` 뒤 `git worktree add --no-track -b <branch> <경로> origin/<base>`. 로컬 `docs-branch`엔 push 안 됐거나 원격과 갈라진 커밋이 있을 수 있어, 거기서 따면 그 커밋이 PR에 따라간다(nowhere, 2026-12-02). `--no-track`은 새 브랜치가 `origin/<base>`를 upstream으로 잡지 않게 한다 — 첫 push는 `git push -u origin <branch>`.
-- **브랜치명엔 항상 todo 번호를 실어** 추적성을 유지한다(`todo/NNN-<slug>`, 또는 기능 기반 이름을 쓰더라도 번호를 포함). `NNN`은 GitHub 이슈 번호와 같은 값이므로 브랜치·to-do·이슈가 한 번호로 묶인다 → [TODO 관리](../todo-workflow/SKILL.md)의 번호 규칙.
-- **수명:** 워크트리는 todo가 `진행`으로 바뀔 때 만들고, PR을 올린 뒤 남은 변경이 없으면 제거한다(병합은 병합 세션이 자기 워크트리에서 한다 → [merge-pr](../merge-pr/SKILL.md)). `merge: direct`면 병합 즉시 제거한다. `대기` 항목엔 만들지 않는다(워크트리 개수 폭발 방지).
-- **로컬에서 병합했으면 push 전에 병합 결과로 `verify`(`merge-verify`가 있으면 그것)를 다시 돌린다** — 워크트리에서 통과한 검사가 병합 결과에선 깨졌다(doume, 2026-12-03).
-- **문서는 워크트리를 따라가지 않는다** — handoff·to-do 상태·결정 기록은 `docs-branch`에 직접 커밋한다(always-on). 어느 체크아웃에서 고치나는 → [작업 인계 — `docs-branch` 문서를 어디서 고치나](../handoff/docs-branch-edit.md).
-- **인계:** 워크트리/브랜치가 한 세션 안에 끝나지 않으면(다음 세션·다른 에이전트·다른 PC로 넘어가면) 같은 단위로 handoff 문서를 남긴다 → [작업 인계](../handoff/SKILL.md).
-- 병합 대상·완료 기준은 프로젝트마다 다르다 → [TODO 관리](../todo-workflow/SKILL.md)의 "완료 기준" 참고.
+- **Small, atomic todo** (finished with one branch and one merge): one todo = one worktree. Branch `todo/NNN-<slug>`.
+- **Epic todo** (an umbrella that holds several tools or screens over several days and sessions): keep the epic only as an umbrella and create worktrees per **plan (or child todo)** under it. It is normal for one epic to split into several worktrees (isolation of parallel sessions).
+- **Trivial, mechanical work:** in a clone you alone use, branch in that clone without a worktree.
+- **If several sessions share a clone, do not change branches in that clone.** `git switch -c` moves the HEAD of every session using that clone. Even for trivial work, if you need a branch, use a worktree and keep the shared clone on `docs-branch` (ness, 2026-11-19). For the defences when committing documents in that clone → [handoff — where to edit `docs-branch` documents](../handoff/docs-branch-edit.md).
+- **Branch from the remote base.** After `git fetch`, `git worktree add --no-track -b <branch> <경로> origin/<base>`. The local `docs-branch` may contain commits that are not pushed or have diverged from the remote, and branching from it carries those commits into the PR (nowhere, 2026-12-02). `--no-track` keeps the new branch from taking `origin/<base>` as its upstream — the first push is `git push -u origin <branch>`.
+- **Always carry the todo number in the branch name** to keep traceability (`todo/NNN-<slug>`, or include the number even if you use a feature-based name). `NNN` is the same value as the GitHub issue number, so branch, to-do, and issue are tied by one number → the numbering rules in [todo-workflow](../todo-workflow/SKILL.md).
+- **Lifetime:** create a worktree when the todo changes to `진행`, and remove it once the PR is up and no changes remain (the merge session merges in its own worktree → [merge-pr](../merge-pr/SKILL.md)). With `merge: direct`, remove it right after the merge. Do not create one for `대기` items (to prevent an explosion of worktrees).
+- **If you merged locally, run `verify` (or `merge-verify` if there is one) again on the merge result before pushing** — checks that passed in the worktree broke on the merge result (doume, 2026-12-03).
+- **Documents do not follow the worktree** — commit handoffs, to-do status, and decision records directly to `docs-branch` (always-on). For which checkout to edit in → [handoff — where to edit `docs-branch` documents](../handoff/docs-branch-edit.md).
+- **Handoff:** if a worktree/branch does not finish within one session (passes to the next session, another agent, or another PC), leave a handoff document in the same unit → [handoff](../handoff/SKILL.md).
+- The merge target and completion criterion differ per project → see 「완료 기준」 in [todo-workflow](../todo-workflow/SKILL.md).
 
-### 가벼운 실행 (무거운 검증은 CI로)
-- 검증은 변경 위험에 비례한다. 작은 변경은 관련 테스트·타입 검사·제한된 빌드만 실행하고, 전체 검증은 영향 범위가 넓거나 대상 저장소 지침이 요구할 때 실행한다.
-- 무거운 로컬 검증(대용량 docker build 등)은 계획에 있어도 실행 전 **CI로 이관 가능한지 먼저 확인**한다. 이미지 빌드는 어차피 CI가 하므로 로컬 반복은 낭비. 빌드 주입 검증은 로컬 `pnpm build` + grep으로 대체 가능한 경우가 많다.
-- 긴 자동 실행 전 권한 프롬프트가 많겠다 싶으면 bypass permissions 모드를 안내한다(변경 명령은 read-only allowlist로 줄지 않음).
-- 리뷰 강도도 위험에 비례한다. 자잘한 docs/config 태스크는 컨트롤러가 직접 diff를 확인하고, 별도 리뷰 에이전트는 중요한 통합·설계·보안 변경에만 사용한다. 그런 변경이면 먼저 제안한다 → 「독립 리뷰는 정해진 때 제안한다」.
+### Light execution (heavy verification goes to CI)
+- Verification is proportional to the risk of the change. For small changes run only the related tests, type checks, and a limited build; run full verification when the impact is wide or the target repository's instructions require it.
+- For heavy local verification (large docker builds, etc.), even if it is in the plan, **first check whether it can be moved to CI** before running it. CI builds the image anyway, so repeating it locally is waste. Verifying build injection can often be replaced by a local `pnpm build` + grep.
+- Before a long automated run that looks likely to raise many permission prompts, point out bypass permissions mode (commands that change things are not reduced by a read-only allowlist).
+- Review strength is also proportional to risk. For minor docs/config tasks the controller checks the diff directly; use a separate review agent only for important integration, design, or security changes. For such changes propose it first → "Propose an independent review at set moments".
 
-## 주의
+## Cautions
 
-- "가벼운 실행"이 검증 생략을 뜻하지 않는다. 변경 범위에 맞는 최신 증거를 남기되, 품질 이득이 없는 계획·리뷰 반복을 피한다.
-- 완료 판정 기준은 프로젝트마다 다르다 → [TODO 관리](../todo-workflow/SKILL.md)의 "완료 기준" 참고.
+- "Light execution" does not mean skipping verification. Leave up-to-date evidence that fits the scope of the change, but avoid repeated planning and review with no quality gain.
+- The criterion for judging completion differs per project → see 「완료 기준」 in [todo-workflow](../todo-workflow/SKILL.md).
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `worktree` — 워크트리를 쓰지 않기로 한 프로젝트는 `worktree: never`로 선언하고 이유를 `decisions` 경로에 남긴다. 값이 없으면 위 "작업 격리"가 기본이다.
-- `issues` — 브랜치명에 싣는 번호의 출처 → [TODO 관리](../todo-workflow/SKILL.md).
-- `verify` / `verify-quick` — "가벼운 실행"에서 실제로 돌릴 명령. 작은 변경은 `verify-quick`, 영향 범위가 넓으면 `verify`.
-- `handoff` — 세션·PC 경계를 넘길 때 문서를 둘 경로 → [작업 인계](../handoff/SKILL.md).
-- `docs-branch` — 워크트리에서 작업해도 문서를 직접 커밋할 브랜치(기본 `main`) → [작업 인계](../handoff/SKILL.md).
-- `design` — 화면이 있는 프로젝트의 디자인 결정 문서 경로, 또는 `미정`. 위 "화면이 있는 작업은 디자인을 먼저 정한다"가 이 값으로 집행된다. 화면이 없는 프로젝트는 줄을 두지 않는다.
+- `worktree` — a project that has decided not to use worktrees declares `worktree: never` and leaves the reason under `decisions`. Without a value, "Work isolation" above is the default.
+- `issues` — the source of the number carried in branch names → [todo-workflow](../todo-workflow/SKILL.md).
+- `verify` / `verify-quick` — the commands actually run in "Light execution". `verify-quick` for small changes, `verify` when the impact is wide.
+- `handoff` — where to put the document when crossing a session or PC boundary → [handoff](../handoff/SKILL.md).
+- `docs-branch` — the branch documents are committed to directly even when working in a worktree (default `main`) → [handoff](../handoff/SKILL.md).
+- `design` — the path of the design decision document for a project with screens, or `미정`. "Decide the design first for work with a screen" above is enforced through this value. A project without screens has no such line.

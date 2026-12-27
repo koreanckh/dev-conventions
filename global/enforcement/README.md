@@ -1,101 +1,101 @@
-# enforcement — 하네스가 집행하는 층
+# enforcement — the layer the harness enforces
 
-모델이 우회할 수 없는 **강제 계층**(권한 규칙 + hook)의 실파일. 규칙 문서는 `global/skills/harness-engineering/SKILL.md`이고, 거기엔 "왜"만 있고 값은 전부 여기 있다.
+Real files of the **enforcement layer** (permission rules + hooks) that the model cannot bypass. The rule document is `global/skills/harness-engineering/SKILL.md`; it holds only the "why", and all the values are here.
 
 ```
 claude/
-  settings.fragment.json           # 공통 deny/ask/allow + PreToolUse guard 배선 → ~/.claude/settings.json에 키 단위 병합
+  settings.fragment.json           # common deny/ask/allow + PreToolUse guard wiring → merged key by key into ~/.claude/settings.json
   hooks/
-    pre-tool-use-bash-guard.sh     # 인자 위치가 자유로운 위험 패턴 차단(exit 2) — rm -rf /, force push, --no-verify, pipe-to-shell, sudo(읽기 전용 prod 래퍼 제외)
-    post-tool-use-audit.sh         # 선택. 툴 호출을 날짜별 JSONL로 append(관측용). 기본 미배선
-    user-prompt-submit-session-title.py  # 세션 이름을 그 세션이 잡은 to-do 번호로(`#176 제목`). fail-open
+    pre-tool-use-bash-guard.sh     # blocks dangerous patterns whose argument position is free (exit 2) — rm -rf /, force push, --no-verify, pipe-to-shell, sudo (except the read-only prod wrappers)
+    post-tool-use-audit.sh         # optional. Appends tool calls to a per-day JSONL (for observation). Not wired by default
+    user-prompt-submit-session-title.py  # names the session after the to-do number it took (`#176 제목`). fail-open
 codex/
-  config.fragment.toml             # approval_policy / sandbox_mode 두 키만 → ~/.codex/config.toml에 병합
+  config.fragment.toml             # only the two keys approval_policy / sandbox_mode → merged into ~/.codex/config.toml
 ```
 
-## 설치 계약
+## Install contract
 
-- **전역에 설치하고, 병합만 한다.** `bootstrap.sh`가 `permissions.deny/ask/allow` 배열에 없는 항목만 추가하고, 추가한 항목을 `.dev-conventions.lock`의 `managed`에 기록한다. 기존 항목·다른 도구가 넣은 hook은 건드리지 않는다(→ 설계 §7.3).
-- 전역 `settings.json`의 hook 배열에는 **외부 도구가 관리하는 래퍼**가 이미 들어 있다. 배열을 교체하지 말고 항목만 append한다.
-- `{{DEV_CONVENTIONS_DIR}}`는 설치 시점에 repo 절대경로로 치환된다(`bootstrap.sh`가 자기 위치로 감지). hook 스크립트는 복사하지 않고 repo 경로를 직접 참조한다 — repo를 `git pull`하면 곧 갱신이다.
-- 프로젝트 고유 allow(그 프로젝트의 스크립트명, `rm -rf dist` 같은 exact 규칙)는 여기 넣지 않는다. 프로젝트 `.claude/settings.json`으로 간다(→ 설계 §6.4).
+- **Install globally, and only merge.** `bootstrap.sh` adds only the items missing from the `permissions.deny/ask/allow` arrays and records what it added in `managed` of `.dev-conventions.lock`. It does not touch existing items or hooks another tool put in (→ design §7.3).
+- The hook arrays of the global `settings.json` already contain **wrappers managed by external tools**. Do not replace an array; only append items.
+- `{{DEV_CONVENTIONS_DIR}}` is replaced at install time with the absolute path of the repo (`bootstrap.sh` detects it from its own location). Hook scripts are not copied but referenced directly by repo path — `git pull` in the repo is the update.
+- Do not put project-specific allows here (the project's script names, exact rules such as `rm -rf dist`). They go to the project's `.claude/settings.json` (→ design §6.4).
 
-## 이 값들의 출처 (2026-09-18 역수집)
+## Where these values come from (reverse-collected 2026-09-18)
 
-`settings.fragment.json`은 두 곳을 합쳐 만들었다.
+`settings.fragment.json` was made by combining two sources.
 
-1. **이 PC의 `~/.claude/settings.json`** — 실제로 쓰이고 있던 deny 10 / ask 20 / allow 96. 이게 사실상의 원본이었고, 저장소로 끌어온 게 이번 역수집이다.
-2. **기존 프로젝트용 템플릿**(`templates/harness/claude/settings.json`, 권한 패턴 B) — 전역에 없던 항목(`rm -rf /*`, `rm -rf ~*`, 의존성 변경 ask, `.env` 세분화)을 더했다.
+1. **`~/.claude/settings.json` on this PC** — the deny 10 / ask 20 / allow 96 actually in use. This was the de facto original, and bringing it into the repository is this reverse collection.
+2. **The previous project template** (`templates/harness/claude/settings.json`, permission pattern B) — added the items missing from the global settings (`rm -rf /*`, `rm -rf ~*`, ask for dependency changes, finer `.env` rules).
 
-**버린 것**(머신 고유 값 — 설계 §7.7):
+**Discarded** (values specific to a machine — design §7.7):
 
-- 세션 중 누적된 일회성 allow 60여 개 — 절대경로(`/Users/kwanghun/...`), 특정 프로젝트 이름, 특정 파일 조회, `echo "…complete"` 류. 이식되지 않는다.
-  - 그중 하나에는 로컬 개발용 DB 비밀번호가 문자열로 박혀 있었다. 저장소로 가져오지 않았다.
-- `model`·`theme`·`statusLine`·`tui`·`effortLevel`·플러그인 목록 — 취향·UI.
-- `permissions.additionalDirectories` — 머신마다 다른 절대경로.
-- `permissions.defaultMode` — 이 PC는 `auto`, 템플릿은 `default`였다. 환경마다 고르는 값으로 보고 **설치 대상에서 뺐다**. bootstrap은 이 키를 읽지도 쓰지도 않는다.
+- 60-odd one-off allows accumulated during sessions — absolute paths (`/Users/kwanghun/...`), names of specific projects, lookups of specific files, things like `echo "…complete"`. They do not port.
+  - One of them had a local development DB password embedded as a string. It was not brought into the repository.
+- `model`·`theme`·`statusLine`·`tui`·`effortLevel`·the plugin list — taste and UI.
+- `permissions.additionalDirectories` — absolute paths that differ per machine.
+- `permissions.defaultMode` — this PC had `auto`, the template had `default`. It was judged a value to choose per environment and **left out of what is installed**. bootstrap neither reads nor writes this key.
 
-**판단이 갈린 것**(설치 전에 알고 있어야 하는 차이):
+**Where the judgement diverged** (differences you need to know before installing):
 
-| 항목 | 이 PC 현재 | 이 파일 | 왜 |
+| Item | This PC now | This file | Why |
 |---|---|---|---|
-| `.env` 읽기 | `Read(**/.env.*)` 한 줄로 광범위 deny | `.env.local`·`.env.*.local`·`.env.production`을 열거 | deny는 allow 예외를 못 가져서 광범위 deny면 커밋되는 `.env.example`도 못 읽는다. 단 설치는 병합만 하므로 이 PC의 기존 광범위 deny는 그대로 남는다 — 좁히려면 직접 지워야 한다 |
-| 의존성 변경 | ask 없음(`Bash(pnpm:*)` allow) | ~~`pnpm add`/`pnpm remove` ask~~ → 2026-10-22 해제 | 설계 §5.1이 요구했으나 아래 "2026-10-22 조정"에서 뺐다 |
-| `curl`/`wget` | `Bash(curl:*)` allow | 어느 쪽에도 넣지 않음 | 이 PC는 allow, 프로젝트 템플릿은 ask였다. 어느 쪽이 모든 프로젝트에 공통이라고 볼 근거가 없어 전역에서 판정하지 않는다 |
+| Reading `.env` | Broad deny in one line, `Read(**/.env.*)` | Enumerates `.env.local`·`.env.*.local`·`.env.production` | deny cannot have allow exceptions, so a broad deny makes even the committed `.env.example` unreadable. But installing only merges, so the existing broad deny on this PC stays as it is — to narrow it you have to delete it by hand |
+| Dependency changes | No ask (`Bash(pnpm:*)` allow) | ~~`pnpm add`/`pnpm remove` ask~~ → lifted 2026-10-22 | Design §5.1 required it, but it was removed in "2026-10-22 adjustment" below |
+| `curl`/`wget` | `Bash(curl:*)` allow | Put in neither | This PC had allow, the project template had ask. There is no basis for calling either one common to all projects, so it is not decided globally |
 
-## 2026-10-22 조정 — bypass 모드에서 "파괴적인 것만 묻기"
+## 2026-10-22 adjustment — "ask only about destructive things" in bypass mode
 
-bypass 모드로 쓰면 allow는 의미가 없고 deny·ask·guard만 남는다. 그 상태에서 되돌릴 수 있는 작업까지 묻던 항목을 정리했다(설계 §5.1의 "push/의존성 변경 ask"를 뒤집는 결정).
+In bypass mode allow has no meaning and only deny, ask, and the guard remain. In that state, the items that asked even about work that can be reverted were cleaned up (a decision that overturns "ask for push/dependency changes" in design §5.1).
 
-| 변경 | 이유 |
+| Change | Reason |
 |---|---|
-| deny `Bash(sudo:*)` 제거 → guard의 sudo 패턴으로 이동 | deny는 allow 예외를 못 가져서 chois 서버의 읽기 전용 래퍼(`sudo prod-ps\|prod-stats\|prod-logs\|prod-inspect`)까지 막았다. guard는 이 래퍼만 통과시키고 나머지 명령 위치 sudo는 차단한다. 래퍼가 없는 PC에선 그냥 command not found |
-| ask `rm:*`·`rmdir:*` → `rm -r`·`-R`·`-rf`·`-fr`·`-Rf`·`-fR`만 ask | 단일 파일 삭제는 묻지 않고 재귀 삭제만 묻는다. prefix 매칭이라 `rm -r -f x`, `rm x -rf` 같은 변형은 못 잡는다(루트/홈 대상은 deny·guard가 막음) |
-| ask `git push:*` 제거 | 일반 push는 되돌릴 수 있다. force push는 deny + guard가 막는다. `git push origin --delete`는 prefix로 못 잡으니 주의 |
-| ask `git branch -d:*` 제거 | 병합된 브랜치만 지워진다. `-D`는 유지 |
-| ask `pnpm add/remove:*` 제거 | lockfile diff로 되돌릴 수 있다 |
-| ask `psql:*` 제거 | 읽기 조회까지 묻고 있었다. 스키마 변경 경로(`db:push`·`db:migrate`·`supabase db reset`)는 유지 |
+| deny `Bash(sudo:*)` removed → moved to the guard's sudo pattern | deny cannot have allow exceptions, so it blocked even the read-only wrappers on the chois server (`sudo prod-ps\|prod-stats\|prod-logs\|prod-inspect`). The guard lets only these wrappers through and blocks any other sudo in command position. On a PC without the wrappers it is simply command not found |
+| ask `rm:*`·`rmdir:*` → ask only for `rm -r`·`-R`·`-rf`·`-fr`·`-Rf`·`-fR` | Deleting a single file is not asked about; only recursive deletion is. Because it is prefix matching, it cannot catch variants such as `rm -r -f x`, `rm x -rf` (deny and the guard block root/home targets) |
+| ask `git push:*` removed | An ordinary push can be reverted. deny + the guard block force push. Note that prefix rules cannot catch `git push origin --delete` |
+| ask `git branch -d:*` removed | It deletes only merged branches. `-D` stays |
+| ask `pnpm add/remove:*` removed | Can be reverted from the lockfile diff |
+| ask `psql:*` removed | It was asking even about read queries. The paths that change the schema (`db:push`·`db:migrate`·`supabase db reset`) stay |
 
-설치기는 **추가만** 하므로, 이미 설치된 PC는 `./bootstrap.sh --uninstall --agent claude && ./bootstrap.sh --agent claude`로 재설치해야 빠진 항목이 지워진다.
+The installer **only adds**, so on a PC where it is already installed you have to reinstall with `./bootstrap.sh --uninstall --agent claude && ./bootstrap.sh --agent claude` for the removed items to go away.
 
-## 기준·대조 기록
+## Reference and comparison record
 
-- 기준 날짜: 2026-09-09. Claude Code 권한 규칙·hook 문법은 공식 문서(`code.claude.com/docs/en/permissions`, `/hooks`)와 대조했다.
-  - 규칙 평가 순서 deny → ask → allow, 첫 매치. deny는 allow 예외를 못 가진다.
-  - Bash 규칙은 `Bash(git push *)`(= `Bash(git push:*)`) 형태의 **prefix 매칭**. 복합 명령(`&&`, `;`, `|`)은 서브커맨드별로 매칭되며 deny/ask는 서브셸·치환 안까지 본다.
-  - `Read(.env)`처럼 bare 파일명은 어느 깊이든 매칭. `Write(...)` 경로 규칙은 무시되므로 `Edit(...)`을 쓴다.
-  - hook: `matcher`는 툴 이름(`"Bash"`, `"Edit|Write"`, 정규식). **exit 2 + stderr**가 차단 사유. exit 0은 판단 없음.
-- 권한 3패턴(A/B/C)과 deny 기본 목록은 hidekazu-konishi "Claude Code Harness and Environment Engineering" 패턴 B를 기반으로 조정.
-- Codex 키(`approval_policy`, `sandbox_mode`, 프로필, trust 모델, 우선순위)는 OpenAI Codex 설정 문서 기준. `hooks.json`·`rules/`는 스키마를 검증하지 못해 **제외**했다.
+- Reference date: 2026-09-09. Claude Code's permission rule and hook syntax was compared with the official documentation (`code.claude.com/docs/en/permissions`, `/hooks`).
+  - Rule evaluation order deny → ask → allow, first match. deny cannot have allow exceptions.
+  - Bash rules are **prefix matching** in the form `Bash(git push *)` (= `Bash(git push:*)`). Compound commands (`&&`, `;`, `|`) are matched per subcommand, and deny/ask look inside subshells and substitutions too.
+  - A bare file name such as `Read(.env)` matches at any depth. `Write(...)` path rules are ignored, so use `Edit(...)`.
+  - hook: `matcher` is a tool name (`"Bash"`, `"Edit|Write"`, regex). **exit 2 + stderr** is the reason for blocking. exit 0 is no judgement.
+- The three permission patterns (A/B/C) and the basic deny list were adapted from pattern B of hidekazu-konishi's "Claude Code Harness and Environment Engineering".
+- Codex keys (`approval_policy`, `sandbox_mode`, profiles, trust model, precedence) follow the OpenAI Codex configuration documentation. `hooks.json`·`rules/` were **excluded** because their schemas could not be verified.
 
-## 설계 메모
+## Design notes
 
-- **`--no-verify` 금지는 hook에 있다, deny 규칙이 아니다.** prefix 규칙 `Bash(git commit --no-verify *)`는 `git commit -m x --no-verify`를 못 잡는다. 인자 위치가 자유로운 플래그는 hook의 정규식으로 강제한다. 이게 "산문 규칙을 강제 계층으로 내리는" 예시다.
-- guard는 커밋 메시지 안의 `-n` 같은 오탐을 막기 위해 git 플래그 패턴만 **따옴표 내용을 비운 문자열**에 매칭한다.
-- guard는 `jq` → `python3` 순으로 payload를 파싱하고, 둘 다 없으면 **fail-closed(전부 차단)**. 안전장치가 조용히 무력화되는 것보다 낫다고 봤다. 이 동작이 싫으면 해당 분기에서 `exit 0`으로 바꾼다.
-- allow의 패키지 매니저 스크립트명은 `Bash(pnpm:*)`처럼 도구 단위로 넓게 잡았다. 프로젝트별 스크립트명까지 전역에 박지 않는다 — 그건 프로젝트 `.claude/settings.json`의 일이다.
-- 재귀 `rm`(`rm -rf:*` 등)은 ask다. `rm -rf dist` 같은 프로젝트 안 삭제가 잦으면 그 프로젝트의 `.claude/settings.json`에 `Bash(rm -rf dist)`처럼 **경로를 박은 exact 규칙**을 allow에 추가한다. deny `Bash(rm -rf /*)`·`Bash(rm -rf ~*)`가 먼저 평가되므로 안전.
+- **The ban on `--no-verify` is in the hook, not in a deny rule.** The prefix rule `Bash(git commit --no-verify *)` cannot catch `git commit -m x --no-verify`. Flags whose argument position is free are enforced by the hook's regex. This is an example of "moving a prose rule down to the enforcement layer".
+- To prevent false positives such as `-n` inside a commit message, the guard matches only the git flag patterns against **a string with the quoted contents emptied**.
+- The guard parses the payload with `jq` → `python3` in that order, and if neither is present it is **fail-closed (blocks everything)**. That was judged better than a safeguard being silently disabled. If you do not like this behaviour, change that branch to `exit 0`.
+- Package manager script names in allow are broad, per tool, as in `Bash(pnpm:*)`. Per-project script names are not hard-coded globally — that is the job of the project's `.claude/settings.json`.
+- Recursive `rm` (`rm -rf:*`, etc.) is ask. If deletions inside a project such as `rm -rf dist` are frequent, add an **exact rule with the path hard-coded**, such as `Bash(rm -rf dist)`, to allow in that project's `.claude/settings.json`. deny `Bash(rm -rf /*)`·`Bash(rm -rf ~*)` are evaluated first, so it is safe.
 
-## 세션 이름 hook (2026-12-10, nowhere)
+## Session name hook (2026-12-10, nowhere)
 
-여러 세션을 동시에 돌리면 어느 세션이 어느 갈래인지 헷갈린다. 프롬프트를 낼 때 to-do 번호를 잡아 세션 이름을 `#176 MOLA 통합 앱(Flutter)`처럼 붙인다. `hookSpecificOutput.sessionTitle`은 `/rename`과 같은 효과라 터미널 탭 제목과 `/resume` 목록에 보인다(Claude Code hooks 문서 대조, v2.1.341).
+Running several sessions at once makes it confusing which session is on which track. When a prompt is submitted, the hook picks up the to-do number and names the session like `#176 MOLA 통합 앱(Flutter)`. `hookSpecificOutput.sessionTitle` has the same effect as `/rename`, so it shows in the terminal tab title and the `/resume` list (compared with the Claude Code hooks documentation, v2.1.341).
 
-| 순서 | 언제 | 번호 |
+| Order | When | Number |
 |---|---|---|
-| 1 | 언제나(이름이 있어도) | 프롬프트가 `#NNN `·`#NNN:`으로 시작하고 프롬프트의 to-do 번호가 그것 하나 — 사람이 이름을 바꾸는 길 |
-| 2 | 이름이 없을 때 | 브랜치 이름의 `NNN-`(`todo/176-…`) |
-| 3 | 이름이 없을 때 | 프롬프트의 `#NNN`·`NNN번`·`todo/NNN`이 딱 하나(붙여넣기·코드 블록·`PR #NNN`은 뺀다) |
-| 4 | 이름이 없을 때 | 직전 답변 첫 줄이 `#NNN : 제목` — always-on의 to-do 보고 형식에 기댄다. 그 줄을 바꾸면 이 hook도 고친다 |
+| 1 | Always (even if there is a name) | The prompt starts with `#NNN `·`#NNN:` and that is the only to-do number in it — the way for a person to change the name |
+| 2 | When there is no name | `NNN-` in the branch name (`todo/176-…`) |
+| 3 | When there is no name | Exactly one `#NNN`·`NNN번`·`todo/NNN` in the prompt (excluding pasted text, code blocks, and `PR #NNN`) |
+| 4 | When there is no name | The first line of the previous answer is `#NNN : 제목` — this relies on always-on's to-do report format. If you change that line, change this hook too |
 
-- 번호는 저장소 `AGENTS.md`의 `todo` 파라미터 경로(와 `done/`)에 `NNN-*.md`가 있을 때만 쓴다. 워크트리면 메인 작업 트리의 to-do도 본다(워크트리 쪽이 낡았을 수 있다). `todo` 파라미터가 없는 저장소에선 아무것도 안 한다.
-- 이름은 to-do 첫 제목(`# TODO #NNN: …`)에서 접두를 뗀 것, 40자에서 자른다.
-- 한 번 붙은 이름은 1번으로만 바뀐다. 작업 중에 다른 번호를 언급해도 흔들리지 않게 하려는 것이다. `/rename`으로 직접 붙인 이름도 같다.
-- **fail-open이다** — guard와 반대로 오류·판단 불가면 출력 없이 exit 0. 모든 프롬프트·모든 저장소에서 돌고, 이름을 못 붙이는 건 사고가 아니다. 한 번에 ≈50ms(git 호출 둘).
-- Claude Code 전용이다. Codex에는 세션 이름을 바꾸는 hook 출력이 없다.
+- A number is used only if `NNN-*.md` exists under the path in the `todo` parameter of the repository's `AGENTS.md` (and `done/`). In a worktree it also looks at the to-dos of the main working tree (the worktree side may be stale). In a repository without the `todo` parameter it does nothing.
+- The name is the first title of the to-do (`# TODO #NNN: …`) with the prefix removed, cut at 40 characters.
+- Once a name is set it changes only through 1. This keeps it from wavering when another number is mentioned during work. The same goes for a name set directly with `/rename`.
+- **It is fail-open** — the opposite of the guard: on an error or when it cannot decide, it exits 0 without output. It runs on every prompt in every repository, and failing to set a name is not an incident. ≈50ms per run (two git calls).
+- It is for Claude Code only. Codex has no hook output that changes the session name.
 
-## audit hook 배선 (선택)
+## Wiring the audit hook (optional)
 
-전역 `settings.json`의 `hooks`에 추가. 매 툴 호출마다 실행되므로 필요할 때만.
+Add it to `hooks` in the global `settings.json`. It runs on every tool call, so only when needed.
 
 ```json
 "PostToolUse": [
@@ -108,9 +108,9 @@ bypass 모드로 쓰면 allow는 의미가 없고 deny·ask·guard만 남는다.
 ]
 ```
 
-기본 경로 `~/.claude/audit/YYYY-MM-DD.jsonl`, `CLAUDE_AUDIT_DIR`로 변경. 한 줄 = `{"ts": ..., "payload": <hook 입력 전체>}`.
+The default path is `~/.claude/audit/YYYY-MM-DD.jsonl`; change it with `CLAUDE_AUDIT_DIR`. One line = `{"ts": ..., "payload": <hook 입력 전체>}`.
 
-## 검증 방법
+## How to verify
 
 ```sh
 python3 -m json.tool claude/settings.fragment.json >/dev/null
@@ -120,10 +120,10 @@ printf '{"tool_input":{"command":"git commit -m x --no-verify"}}' | bash claude/
 printf '{"tool_input":{"command":"pnpm test"}}'  | bash claude/hooks/pre-tool-use-bash-guard.sh; echo $?   # 0
 printf '{"tool_input":{"command":"sudo id"}}'  | bash claude/hooks/pre-tool-use-bash-guard.sh; echo $?   # 2
 printf '{"tool_input":{"command":"sudo prod-ps"}}'  | bash claude/hooks/pre-tool-use-bash-guard.sh; echo $?   # 0
-# 세션 이름 — to-do가 있는 저장소에서. 출력이 없으면 이름을 안 바꾼다는 뜻
+# session name — in a repository that has to-dos. No output means the name is not changed
 printf '{"cwd":"<repo>","prompt":"#176 시작"}' | claude/hooks/user-prompt-submit-session-title.py   # {"hookSpecificOutput": {…, "sessionTitle": "#176 …"}}
-printf '{"cwd":"<repo>","prompt":"#143도 봐줘","session_title":"#176 …"}' | claude/hooks/user-prompt-submit-session-title.py   # (출력 없음)
-printf 'not json' | claude/hooks/user-prompt-submit-session-title.py; echo $?   # 0, 출력 없음
+printf '{"cwd":"<repo>","prompt":"#143도 봐줘","session_title":"#176 …"}' | claude/hooks/user-prompt-submit-session-title.py   # (no output)
+printf 'not json' | claude/hooks/user-prompt-submit-session-title.py; echo $?   # 0, no output
 ```
 
-세션 이름이 실제로 붙는지는 모델 한 턴이 필요하다. 프롬프트를 막는 hook을 붙여 공짜로 보려 하면 안 된다 — 차단된 프롬프트는 `sessionTitle`을 버리고, 먼저 끝난 차단은 아직 도는 다른 hook을 취소한다(2026-12-10 실측). to-do가 있는 저장소에서 `claude -p "#NNN ok라고만 답해" --model haiku --tools "" --strict-mcp-config`(≈$0.002) 뒤 그 세션 transcript에 `{"type":"custom-title","customTitle":"#NNN …"}`가 있으면 된다.
+Whether a session name is actually set takes one model turn to see. Do not try to see it for free by attaching a hook that blocks the prompt — a blocked prompt discards `sessionTitle`, and a block that finishes first cancels other hooks still running (measured 2026-12-10). In a repository that has to-dos, after `claude -p "#NNN ok라고만 답해" --model haiku --tools "" --strict-mcp-config` (≈$0.002), it is fine if that session's transcript has `{"type":"custom-title","customTitle":"#NNN …"}`.

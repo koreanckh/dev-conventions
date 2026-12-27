@@ -1,43 +1,43 @@
-# 이어 가기 · 떠나기 · 묶음에서 빼기 · 그만두기
+# Resuming · leaving · removing from the bundle · stopping
 
-[kickoff](SKILL.md)의 보조 파일. 아래 때에 연다.
-- `/kickoff`로 부른 to-do가 이미 시작된 묶음일 때(상태 줄에 `묶음 #…`)
-- 한 세션에 안 끝나 넘길 때
-- 사용자가 묶음에서 to-do를 빼거나 kickoff를 그만둘 때
+Companion to [kickoff](SKILL.md). Open it in these cases.
+- When the to-do called with `/kickoff` is already in a started bundle (`묶음 #…` in the status line)
+- When handing over because it does not finish in one session
+- When the user removes a to-do from the bundle or stops the kickoff
 
-## 이어 가기
+## Resuming
 
-- **대표를 찾는다.** 상태 줄 `묶음 #NNN`의 번호가 대표다. 넣은 to-do 번호로 불렀어도 대표의 작업 브랜치 `todo/NNN-<slug>`와 그 안의 계획으로 간다.
-- **아직 다른 세션이 하는 중인지 본다.** 같은 PC 세션 목록에 그 갈래 이름의 세션이 busy이거나, 다른 세션 이름의 잡음 표시가 유효하면 멈추고 알린다. 아니면 잇는다. 판단이 안 서면 사용자에게 묻는다 — 남이 하는 묶음을 이으면 같은 파일을 두 세션이 고친다.
-- **어디서부터인지는 계획의 머리 줄로 정한다.**
-  - 「작성 중」 → 2번(후보 찾기)부터. 3번에서 이미 고른 to-do는 상태 줄 `묶음 #NNN`으로 안다.
-  - 계획은 썼고 `승인: 아직` → 6번(리뷰·승인)부터. **승인 전 계획을 실행하지 않는다.**
-  - `승인: MM/DD` → handoff의 `다음 한 수`와 작업 브랜치 커밋으로 7·8번 어디인지 본다. 병렬이었으면 handoff에 적힌 워커 브랜치(`todo/NNN-<slug>--t*`)를 찾는다.
-- **워크트리가 이 PC에 없으면 원격 작업 브랜치에서 다시 딴다.**
+- **Find the lead.** The number in `묶음 #NNN` of the status line is the lead. Even if it was called with an added to-do's number, go to the lead's work branch `todo/NNN-<slug>` and the plan in it.
+- **Check whether another session is still working on it.** If a session named after that track is busy in the session list of the same PC, or a claim mark with another session's name is valid, stop and say so. Otherwise continue. If you cannot tell, ask the user — continue a bundle someone else is working on and two sessions edit the same files.
+- **The plan's head lines decide where to continue from.**
+  - 「작성 중」 → from step 2 (looking for candidates). To-dos already chosen in step 3 are known from `묶음 #NNN` in their status lines.
+  - The plan is written and `승인: 아직` → from step 6 (review, approval). **Do not execute a plan before it is approved.**
+  - `승인: MM/DD` → see from the handoff's `다음 한 수` and the work branch commits where in steps 7·8 it is. If it was parallel, find the worker branches (`todo/NNN-<slug>--t*`) written in the handoff.
+- **If the worktree is not on this PC, create it again from the remote work branch.**
   ```sh
   git fetch -q && git worktree add --track -b todo/NNN-<slug> <경로> origin/todo/NNN-<slug>
   ```
-  로컬 브랜치가 이미 있으면 `-b` 없이 `git worktree add <경로> todo/NNN-<slug>` 뒤 `git pull --ff-only`.
-- `handoff-unit: todo`면 묶인 to-do마다 잡음 표시를 다시 찍는다.
+  If the local branch already exists, run `git worktree add <경로> todo/NNN-<slug>` without `-b`, then `git pull --ff-only`.
+- With `handoff-unit: todo`, put the claim mark on each bundled to-do again.
 
-## 떠날 때 — 한 세션에 안 끝날 때
+## Leaving — when it does not finish in one session
 
-- **handoff의 `다음 한 수`를 「`/kickoff #NNN`으로 이어 간다 — <단계>」로 시작한다.** Claude Code에서 kickoff는 `/kickoff`로만 열린다. 이 줄이 없으면 다음 세션은 kickoff 절차를 모른 채 todo-stage대로 대표 하나만 정리한다. 그러면 넣은 to-do는 PR 본문과 `병합 대기`에서 빠진다.
-- 계획을 커밋·push한다. 승인 전이면 `승인: 아직`을 그대로 둔다.
-- **병렬 중이면 합치지 않은 워커 브랜치도 push한다**(`git push -u origin todo/NNN-<slug>--t1`). handoff에는 워커 브랜치마다 상태(합침 · 도는 중 · 멈춤과 이유)를 적는다. 임시 폴더의 워크트리는 다음 세션에 없을 수 있다.
-- 나머지는 [작업 인계 — 떠날 때](../handoff/leave.md) 그대로다.
+- **Start the handoff's `다음 한 수` with 「`/kickoff #NNN`으로 이어 간다 — <단계>」.** In Claude Code kickoff opens only with `/kickoff`. Without this line, the next session does not know the kickoff procedure and cleans up only the lead, following todo-stage. The added to-dos then drop out of the PR body and `병합 대기`.
+- Commit and push the plan. If it is not approved yet, leave `승인: 아직` as it is.
+- **If parallel work is under way, push the uncombined worker branches too** (`git push -u origin todo/NNN-<slug>--t1`). In the handoff write the state of each worker branch (combined · running · stopped and why). Worktrees in a temporary folder may not exist in the next session.
+- The rest is exactly [handoff — leaving](../handoff/leave.md).
 
-## 묶음에서 빼기 · 그만두기
+## Removing from the bundle · stopping
 
-사용자가 to-do를 빼거나(3·6번의 답, 계획 리뷰 지적) kickoff를 그만두면 잡은 것을 되돌린다. 되돌릴 전 상태는 계획의 `to-do:` 줄에 있다(1·3번에서 적었다).
+If the user removes a to-do (an answer in step 3 or 6, a plan review point) or stops the kickoff, undo what was taken. The previous status to restore is in the plan's `to-do:` line (written in steps 1·3).
 
-- **뺀 to-do:**
-  - 상태를 전 상태로 되돌리고 `묶음 #NNN`을 뗀다. md → Issue → Project 순서다. 진행→대기면 Issue 라벨 `status:대기`, Project `Todo`로 바꾼다(→ [TODO 관리](../todo-workflow/SKILL.md)).
-  - `참고`의 계획·브랜치 줄을 지운다.
-  - `handoff-unit: todo`면 이번에 만든 색인 줄을 지운다. 전부터 있던 줄이면 잡음 표시만 지운다.
-  - 계획의 `to-do:` 줄과 완료 조건에서 뺀다.
-- **그만두기:**
-  - 위를 묶인 to-do 전부에 한다.
-  - 작업 브랜치에 계획 말고 커밋이 없으면 원격 브랜치와 워크트리를 지운다: `git push origin --delete todo/NNN-<slug>` · `git worktree remove <경로>`.
-  - 코드 커밋이 있으면 지우지 않고, 남길지 사용자에게 묻는다.
-- 되돌린 것을 보고에 적는다.
+- **A removed to-do:**
+  - Restore the previous status and remove `묶음 #NNN`. In the order md → Issue → Project. For 진행→대기, change the Issue label to `status:대기` and the Project to `Todo` (→ [todo-workflow](../todo-workflow/SKILL.md)).
+  - Delete the plan and branch lines from `참고`.
+  - With `handoff-unit: todo`, delete the index line created this time. If the line existed before, remove only the claim mark.
+  - Take it out of the plan's `to-do:` line and completion conditions.
+- **Stopping:**
+  - Do the above for all bundled to-dos.
+  - If the work branch has no commits other than the plan, delete the remote branch and the worktree: `git push origin --delete todo/NNN-<slug>` · `git worktree remove <경로>`.
+  - If there are code commits, do not delete them; ask the user whether to keep them.
+- Write what was undone in the report.

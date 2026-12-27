@@ -1,26 +1,26 @@
-# 외부 원천 값 해석 — 원칙과 예외를 나눈다
+# Interpreting values from external sources — separate principles from exceptions
 
-외부 원천(수집·외부 API)에서 받은 값을 해석해 **저장하는** 코드의 원칙이다. 요청 본문·사용자 입력 검증은 대상이 아니다. 요청을 보내는 쪽은 → [외부 요청 규율](../external-request-discipline/SKILL.md), 원본 응답을 저장하는 이유는 → [장시간 작업](../long-running-jobs/SKILL.md).
+Principles for code that interprets values received from an external source (data collection, external API) and **stores** them. Validation of request bodies and user input is out of scope. For the side that sends requests → [external-request-discipline](../external-request-discipline/SKILL.md); for why the raw response is stored → [long-running-jobs](../long-running-jobs/SKILL.md).
 
-## 왜 이 문서가 필요한가 (관찰된 실패)
+## Why this document exists (observed failures)
 
-nowhere의 전월세 수집(국토부 실거래 API)이 한 달 사이에 원천의 이상한 값 때문에 세 번 멈췄다(2026-12-03 · 12-05 · 12-27). 한 번 멈추면 시군구 한 달치가 통째로 갱신되지 않는다. 세 번 모두 같은 약점이 드러났다.
+nowhere's jeonse/monthly-rent collection (the Ministry of Land's real-transaction API) stopped three times within a month because of odd values from the source (2026-12-03 · 12-05 · 12-27). One stop leaves a whole month of data for a district without an update. All three exposed the same weaknesses.
 
-- **문제가 된 값을 보지 못한 채 고쳤다.** 실패 기록에는 「이 칸이 숫자가 아니다」만 남고 값은 남지 않았다.
-- **멈춘 것을 알리는 곳이 없었다.** 12/27 건은 다른 일을 하다 우연히 발견했다.
-- **처리가 해석 코드 곳곳에 흩어졌다.** 고칠 때마다 그 자리에 분기를 더해서, 무엇이 기본 규칙이고 무엇이 사고 뒤에 붙인 처리인지 구분되지 않았다.
-- **에이전트가 「모든 칸을 같은 규칙으로 느슨하게」를 추천했고 사용자가 물렸다.** 맞는 처리는 케이스마다 달랐다 — 보증금 0은 실제 거래라 받아야 했고, 종전 보증금은 그 칸만 비우면 됐고, 면적은 그 행을 건너뛰어야 했다. 한 규칙으로 묶으면 처음 보는 값까지 조용히 버려진다.
+- **The problem was fixed without ever seeing the value.** The failure record said only "this field is not a number"; the value itself was not kept.
+- **Nothing announced that the job had stopped.** The 12/27 case was found by chance while doing something else.
+- **The handling was scattered across the parsing code.** Each fix added a branch on the spot, so nobody could tell the basic rule from handling bolted on after an incident.
+- **The agent recommended "loosen every field by the same rule" and the user rejected it.** The right handling differed per case — a deposit of 0 was a real transaction and had to be accepted, for the previous deposit it was enough to blank that field, and for the area that row had to be skipped. One rule for all would silently discard even values never seen before.
 
-## 원칙
+## Principles
 
-- **원칙은 해석 코드에 둔다.** 칸마다 받아들이는 형식과 처리를 엄격하게 정한다.
-- **예외는 목록 한 곳에 둔다.** 원칙에 안 맞지만 확인해서 처리를 정한 값만 올린다. 항목마다 이름, 언제 어디서 났는지, 처리(그 행을 건너뛴다 · 그 칸만 비운다)를 적고 테스트를 하나씩 둔다.
-- **어느 쪽에도 없는 처음 보는 값은 그 처리 단위(한 달치 등)를 멈춘다.** 짐작해서 넘기거나 건너뛰지 않는다. 빈 필수 칸은 그 행을 건너뛰고 센다처럼 원칙이 처리를 정해 둔 값은 처음 보는 값이 아니다.
-- **멈출 때 그 행의 원값을 실패 기록에 남긴다.** 값을 봐야 원칙을 고칠지 예외를 더할지 정할 수 있다.
-- **멈춘 것은 사람이 보는 곳에 뜨게 한다.**
-- **새 문제는 둘 중 하나로 처리한다.** 값이 실제로는 정상이면 원칙을 고친다. 값이 잘못된 것이면 예외 항목을 더한다. 그 건만 통과하게 원칙을 느슨하게 만들지 않는다.
+- **Principles live in the parsing code.** Define strictly, per field, the accepted format and the handling.
+- **Exceptions live in one list, in one place.** Only values that do not fit the principle but have been checked and given a handling go there. For each entry write its name, when and where it occurred, and the handling (skip the row · blank only that field), and give each one a test.
+- **A value never seen before, covered by neither, stops that processing unit (a month of data, etc.).** Do not guess it through or skip it. A value whose handling the principle already defines, such as "an empty required field skips the row and is counted", is not a value never seen before.
+- **When stopping, leave the raw values of that row in the failure record.** Only by seeing the value can you decide whether to fix the principle or add an exception.
+- **Make a stop show up where a person looks.**
+- **Handle a new problem in one of two ways.** If the value is in fact normal, fix the principle. If the value is wrong, add an exception entry. Do not loosen the principle just to let that one case through.
 
-## 주의 / 알려진 불일치
+## Cautions / known inconsistencies
 
-- 관찰은 nowhere 한 저장소의 것이고(to-do #169), 이 원칙은 그 구현이 병합되기 전에 적었다(2026-12-27). 이 구조로 고친 결과는 그 PR에서 확인한다.
-- 「사람이 보는 곳」의 수단은 여기서 정하지 않는다. 프로젝트가 정한다.
+- The observations come from a single repository, nowhere (to-do #169), and this principle was written before that implementation merged (2026-12-27). Check the result of fixing it with this structure in that PR.
+- The means for "where a person looks" is not decided here. The project decides it.

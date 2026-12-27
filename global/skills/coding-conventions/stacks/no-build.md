@@ -1,5 +1,5 @@
-# 무빌드 프로젝트 (예: Chrome Extension MV3)
+# Projects without a build (e.g. Chrome Extension MV3)
 
-[코딩 컨벤션](../SKILL.md)의 보조 파일 — `stack` 값에 이 스택이 있을 때 그 코드를 쓰거나 config를 정하기 전에 연다. 공통 규칙은 본문에 있다.
+Companion to [coding-conventions](../SKILL.md) — open it when this stack is in the `stack` value, before writing code for it or deciding its config. The common rules are in the main file.
 
-- lint/format/husky 없이 소스 직접 로드도 허용. 대신 환경 전환은 스크립트로(`config.<env>.js` 복사 등), 하드코딩 편집 금지.
+- Loading the source directly without lint/format/husky is allowed. Switch environments with a script instead (copying `config.<env>.js`, etc.); hard-coded edits are forbidden.

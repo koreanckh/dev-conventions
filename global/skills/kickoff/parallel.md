@@ -1,51 +1,51 @@
-# 병렬로 실행할 때
+# Executing in parallel
 
-[kickoff](SKILL.md)의 보조 파일 — 5번에서 병렬로 정했을 때 연다. 메인 세션이 PM이자 통합자이고, 워커는 계획에서 자기 작업만 한다. DB 구조 변경이 든 묶음은 여기 오지 않는다(5번).
+Companion to [kickoff](SKILL.md) — open it when you decided on parallel in step 5. The main session is both PM and integrator, and workers do only their own tasks from the plan. Bundles that include DB structure changes do not come here (step 5).
 
-## 준비
+## Preparation
 
-1. **계약 커밋을 먼저 한다.** 계획의 「계약」을 실제 코드로 작업 브랜치에 커밋하고 push한다. 워커가 모두 이 커밋 위에서 시작하므로 계약을 서로 다르게 읽을 수 없다.
-   - 넣는 것은 **작업 사이에 공유되는 파일**(타입·인터페이스·스키마 정의·API 클라이언트 타입)뿐이다.
-   - 워커가 채울 파일(서비스·화면 등)은 넣지 않는다. 빈 함수를 거기 두면 그 파일이 「계약 파일」이자 「워커가 고칠 파일」이 되어 워커가 멈춘다.
-2. **워커마다 워크트리를 작업 브랜치에서 딴다.** 경로는 저장소 밖 임시 폴더다.
+1. **Make the contract commit first.** Commit the plan's 「계약」 to the work branch as actual code and push it. All workers start on top of this commit, so they cannot read the contract differently.
+   - Include only **files shared between tasks** (types, interfaces, schema definitions, API client types).
+   - Do not include files a worker will fill in (services, screens, etc.). Put empty functions there and that file becomes both a "contract file" and a "file the worker changes", and the worker stops.
+2. **Create a worktree per worker from the work branch.** The path is a temporary folder outside the repository.
    ```sh
    git worktree add -b todo/NNN-<slug>--t1 <임시 경로>/NNN-t1 todo/NNN-<slug>
    ```
-   - 같은 clone에서 브랜치를 바꾸면 그 clone을 쓰는 모든 세션의 HEAD가 같이 움직인다. 워커도 반드시 자기 워크트리에서 일한다.
-   - 워커 브랜치는 push하지 않는다. 메인이 로컬에서 합친다. 세션을 넘겨야 할 때만 push한다(→ [resume.md](resume.md)의 「떠날 때」).
-3. **워커는 3개까지다.** 더 나누면 합칠 때 원인을 찾기 어렵다.
+   - Changing branches in the same clone moves the HEAD of every session using that clone. Workers too must work in their own worktree.
+   - Do not push worker branches. The main session combines them locally. Push only when it has to be handed to another session (→ "Leaving" in [resume.md](resume.md)).
+3. **At most 3 workers.** Split further and it becomes hard to find the cause when combining.
 
-## 워커에게 넘기는 것
+## What to hand to workers
 
-한 메시지에서 동시에 띄운다(Claude Code는 `Agent`). 모델은 지정하지 않는다 — 메인 모델을 물려받게 둔다. 정확도가 먼저라 싼 모델로 내리지 않는다.
+Launch them at the same time in one message (`Agent` in Claude Code). Do not specify a model — let them inherit the main model. Accuracy comes first, so do not drop to a cheaper model.
 
-프롬프트에는 아래만 넣는다. 대화 내용으로 보충하지 않는다. 필요한 것이 있으면 계획에 먼저 적는다.
-- 워크트리 절대 경로 — 모든 명령과 파일 경로를 여기 기준으로 쓴다.
-- 계획 경로와 맡은 작업 번호(T1…), 고쳐도 되는 파일 목록.
-- 완료 확인 명령과 기대 결과.
-- 하지 말 것: 목록 밖 파일, 계약 커밋의 파일, to-do·handoff·결정 기록, push, 다른 워크트리.
-- 계약을 바꿔야 하거나 계획과 다른 길이 필요하면 고치지 말고 멈추고 보고한다.
-- 보고할 것: 바꾼 파일 · 커밋 · 완료 확인 명령과 결과(출력 그대로) · 계획과 달라진 것 · 확인하지 못한 것.
+Put only the following in the prompt. Do not supplement it with the conversation. If something is needed, write it into the plan first.
+- The absolute path of the worktree — write every command and file path relative to it.
+- The plan path, the assigned task number (T1…), and the list of files it may change.
+- The completion check command and the expected result.
+- What not to do: files outside the list, files in the contract commit, to-dos, handoffs, decision records, push, other worktrees.
+- If the contract has to change or a path different from the plan is needed, do not fix it; stop and report.
+- What to report: files changed · commits · the completion check command and its result (output as is) · what differs from the plan · what could not be verified.
 
-워커가 도는 동안 메인은 워커 파일을 고치지 않는다.
+While workers are running, the main session does not edit the workers' files.
 
-## 합치기
+## Combining
 
-아래는 모두 **작업 브랜치 워크트리에서** 돌린다.
+Run everything below **in the work branch worktree**.
 
-1. 계획의 통합 순서대로 합친다. 합칠 때마다 `verify-quick`(없으면 `verify`)를 돌린다.
+1. Combine in the plan's integration order. After each one, run `verify-quick` (or `verify` if there is none).
    ```sh
    git merge --no-ff todo/NNN-<slug>--t1
    ```
-2. 워커 보고의 「통과」는 요약이다. 믿지 말고 합친 뒤 메인이 다시 돌린다.
-3. **충돌이나 「계약을 바꿔야 한다」는 멈춤은 계약이 모자랐다는 뜻이다.** 추측으로 풀지 않는다. 계획의 계약을 고치고, 승인받은 범위를 벗어나면 사용자에게 묻는다. 그 뒤 해당 작업을 다시 맡기거나 메인이 고친다.
-   - 계약을 고치면 **그 계약을 쓰는 작업을 모두** 다시 본다. 이미 합친 작업도 옛 계약 기준이다. 공유 타입이 없는 계약(JSON shape·상태코드)은 `verify`가 못 잡을 수 있으니 직접 대조한다.
-   - 고친 계약은 작업 브랜치에 계약 커밋으로 올린다. 다시 맡길 워커는 그 커밋 위에서 시작한다 — 새 워크트리로 따거나, 워커 브랜치에 작업 브랜치를 merge한다.
-4. **다 합쳤으면 워커 워크트리와 로컬 브랜치를 지운다.** 남으면 `brief.py`가 이 묶음에 「이 PC 워크트리」 신호를 계속 낸다.
+2. "Passed" in a worker's report is a summary. Do not trust it; the main session runs the check again after combining.
+3. **A conflict, or a stop saying "the contract has to change", means the contract was insufficient.** Do not resolve it by guessing. Fix the contract in the plan, and ask the user if it goes beyond the approved scope. Then reassign the task or have the main session fix it.
+   - If you change the contract, re-examine **every task that uses it**. Tasks already combined are also based on the old contract. `verify` may not catch contracts without shared types (JSON shape, status codes), so compare them directly.
+   - Put the changed contract on the work branch as a contract commit. A worker you reassign starts on top of that commit — create a new worktree, or merge the work branch into the worker branch.
+4. **Once everything is combined, delete the worker worktrees and local branches.** If they remain, `brief.py` keeps showing a 「이 PC 워크트리」 signal on this bundle.
    ```sh
    git worktree remove <임시 경로>/NNN-t1 && git branch -d todo/NNN-<slug>--t1
    ```
-   - `-d`는 지금 HEAD에 합쳐졌는지 본다. 워커 브랜치는 upstream이 없어서, 작업 브랜치가 아닌 곳에서 돌리면 「not fully merged」로 거절된다.
-   - 합치지 않고 메인이 대신 고친 워커 브랜치도 `-d`가 거절한다. 버려도 되는 브랜치인지 확인하고, 지울지 사용자에게 알린 뒤 지운다.
-   - 세션을 넘기느라 push한 워커 브랜치는 원격에서도 지운다: `git push origin --delete todo/NNN-<slug>--t1`.
-5. [kickoff](SKILL.md) 8번으로 간다 — 합친 결과로 `verify`, diff 리뷰 한 번.
+   - `-d` checks whether it is merged into the current HEAD. A worker branch has no upstream, so running this anywhere other than the work branch is refused with "not fully merged".
+   - `-d` also refuses a worker branch that was not combined because the main session fixed it instead. Check that the branch can be discarded, tell the user you are deleting it, and then delete it.
+   - Delete a worker branch that was pushed to hand over the session from the remote too: `git push origin --delete todo/NNN-<slug>--t1`.
+5. Go to step 8 of [kickoff](SKILL.md) — `verify` on the combined result, one diff review.

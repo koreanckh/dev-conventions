@@ -1,83 +1,83 @@
 ---
 name: kickoff
-description: 사용자가 `/kickoff`로 to-do 번호를 주며 같이 하면 나은 to-do를 묶어 계획·실행하라고 할 때만 — 묶음을 고르게 하고, 계획을 파일로 쓰고, 순차·병렬을 판정해 실행한 뒤 합친 결과를 검증·리뷰해 PR까지 올린다. 다른 작업 중에 스스로 열지 않는다
+description: Only when the user calls `/kickoff` with a to-do number to bundle to-dos that are better done together and plan and execute them — lets the user choose the bundle, writes the plan as a file, judges sequential or parallel and executes, then verifies and reviews the combined result and takes it as far as the PR. Never open it on your own during other work
 argument-hint: "#NNN"
 disable-model-invocation: true
 ---
 
-# to-do 묶어서 착수하기
+# Bundling to-dos and starting them
 
-to-do를 하나씩 순서대로 하면, 같은 파일·같은 설계를 건드리는 to-do를 따로 열어 앞에서 정한 것을 뒤에서 다시 뜯는다. 이 절차는 to-do 하나를 잡을 때 메인 세션이 PM이 되어 (1) 같이 하면 나은 to-do를 묶고 (2) 계획을 파일로 써서 순차로 할지 병렬로 나눌지 정하고 (3) 합친 결과를 검증·리뷰해 PR까지 올린다(2026-12-18 첫 판 — 시범 뒤 조정한다).
+Doing to-dos one at a time in order means opening to-dos that touch the same files or the same design separately, and tearing up later what was decided earlier. In this procedure, when a to-do is taken, the main session becomes the PM and (1) bundles the to-dos that are better done together, (2) writes the plan as a file and decides whether to go sequentially or split in parallel, and (3) verifies and reviews the combined result and takes it as far as the PR (first version 2026-12-18 — to be adjusted after trials).
 
-이 문서에서 **묶인 to-do**는 대표(`/kickoff`로 준 번호)를 포함한 전부이고, **넣은 to-do**는 대표를 뺀 나머지다.
+In this document **bundled to-dos** means all of them including the lead (the number given to `/kickoff`), and **added to-dos** means all except the lead.
 
-경로와 명령은 `todo`·`handoff`·`handoff-unit`·`docs-branch`·`verify`·`verify-quick`·`merge`·`decisions`·`worktree` 파라미터로 읽는다.
+Paths and commands are read from the `todo`·`handoff`·`handoff-unit`·`docs-branch`·`verify`·`verify-quick`·`merge`·`decisions`·`worktree` parameters.
 
-## 원칙
+## Principles
 
-- **사용자가 부를 때만 돈다.** `/kickoff`를 부른 것이 이 문서의 절차 — 계획 파일, 작업 브랜치·워크트리, 워커 서브에이전트, 리뷰어 — 에 대한 승인이다. lightweight 기본과 「병렬은 먼저 제안하지 않는다」(→ [에이전트 작업 규칙](../agent-workflow/SKILL.md))는 그대로 두고, 이 명령으로 들어온 작업에만 무거운 절차를 쓴다. 다른 작업 중에 이 절차를 쓰자고 권하지 않는다 — 안내는 [next-work](../next-work/SKILL.md)의 `같이 볼 것` 한 줄뿐이다.
-- **묶는 이유는 정확도다.** 이 사용자는 속도보다 정확도가 먼저다(2026-11-06, 2026-12-18 재확인). 묶으면 같은 곳을 한 번에 설계해 다시 뜯는 일이 줄어든다. 병렬은 그 이득을 깎지 않을 때만 덤으로 쓴다 — 같은 모델을 여럿 돌린다고 결과가 더 정확해지지 않고, 나눈 경계에서 맥락이 빠진다.
-- **PM은 메인 세션이다.** 묶기·계획·순차/병렬 판정·통합·리뷰 지적 수정은 메인이 한다. 사용자와 결정을 주고받고 전체 맥락을 쥔 쪽이어야 해서다. 서브에이전트는 요약만 돌려주므로 PM을 맡기지 않는다. 워커는 계획에서 자기 몫만 하고, 리뷰어는 작성 과정을 모르는 채 본다.
-- **계획은 파일이다.** 워커와 리뷰어에게 넘기는 기준은 계획 파일과 to-do뿐이다. 대화에서만 나온 결정은 계획에 먼저 적는다 — 프롬프트로만 주면 받은 쪽만 알고 다른 쪽은 모른다.
-- **묻는 것은 두 번이다** — 묶음을 고를 때, 계획을 승인할 때. spec을 따로 쓰면 spec 승인이, `merge: direct`면 병합 승인이, 대표의 개발이 풀리지 않은 결정을 기다리면 그 결정이(1번) 하나씩 는다. 그 밖의 실행·검증·리뷰·PR은 묻지 않고 간다. 승인한 계획에서 크게 벗어나야 하면(묶음·계약·완료 조건이 바뀌거나 순차↔병렬을 바꿀 때) 멈추고 다시 묻는다.
-- **애매하면 순차다.** 아래 병렬 조건이 하나라도 애매하면 메인이 순서대로 한다. 같이 설계한 이득은 순차여도 그대로다.
+- **It runs only when the user calls it.** Calling `/kickoff` is the approval for the procedures in this document — the plan file, work branch and worktree, worker subagents, reviewers. The lightweight default and "do not be the first to propose parallel work" (→ [agent-workflow](../agent-workflow/SKILL.md)) stay as they are; the heavy procedure is used only for work that came in through this command. Do not suggest this procedure during other work — the only pointer is the one line `같이 볼 것` in [next-work](../next-work/SKILL.md).
+- **The reason to bundle is accuracy.** For this user accuracy comes before speed (2026-11-06, reconfirmed 2026-12-18). Bundling designs the same place once and reduces tearing it up again. Parallelism is a bonus used only when it does not cut into that gain — running several of the same model does not make the result more accurate, and context drops out at the boundaries you split along.
+- **The PM is the main session.** The main session does the bundling, planning, sequential/parallel judgement, integration, and fixing of review points, because it has to be the side that exchanges decisions with the user and holds the whole context. A subagent returns only a summary, so do not make it the PM. Workers do only their share of the plan, and reviewers look without knowing how it was written.
+- **The plan is a file.** The only criteria handed to workers and reviewers are the plan file and the to-dos. Write decisions that exist only in the conversation into the plan first — given only in a prompt, the receiver knows them and the others do not.
+- **You ask twice** — when choosing the bundle and when getting the plan approved. Writing a separate spec adds spec approval, `merge: direct` adds merge approval, and if the lead's development waits for an unresolved decision, that decision (step 1) is added, one each. Everything else — execution, verification, review, PR — goes ahead without asking. If you have to depart far from the approved plan (the bundle, the contract, or the completion conditions change, or you switch sequential↔parallel), stop and ask again.
+- **When in doubt, sequential.** If even one of the parallel conditions below is doubtful, the main session does it in order. The gain from designing together is the same when sequential.
 
-## 순서
+## Order
 
-### 1. 잡는다
+### 1. Take it
 
-- `#NNN`을 `origin/<docs-branch>`에서 읽는다. 번호가 없으면 묻는다.
-- **상태 줄에 `묶음 #…`이 있으면 이미 시작된 묶음이다 — [resume.md](resume.md)의 「이어 가기」로 간다.** 넣은 to-do 번호로 불렀어도 같다.
-- 다른 세션 몫인지 본다 — `python3 <next-work skill 폴더>/brief.py`의 신호(잡음·브랜치·워크트리, `묶음 #`으로 묶인 것 포함)와 같은 PC 세션 목록(→ [next-work](../next-work/SKILL.md)). 다른 세션이 잡았으면 멈추고 알린다.
-- 이미 PR이 있는 to-do(`병합 대기`)는 그 PR에 든 항목을 빼고 남은 항목만 다룬다.
-- **잡기 전에 대표의 개발 항목을 센다.** 잡기·브랜치·계획 골격은 되돌려야 할 흔적이다. 이 확인은 to-do 문서만 읽어 몇 분이면 끝나서, 끝난 뒤에 잡아도 다른 세션과 겹칠 틈은 거의 그대로다.
-  - 미완 체크박스에서 다음을 빼고 남는 것이 개발 항목이다: 확인일을 기다리는 것 · `(사람)` · 풀리지 않은 `(결정)`·`(결정 · 선택)` · 본문이 「선택」·「범위 밖」으로 적었거나 원인·목표 후보에서 내린 것 · 리뷰·PR·병합·배포 같은 절차 항목(8·9번이 한다).
-  - **0이면 잡지 않고 멈춘다.** 아무것도 커밋하지 않고 「개발할 항목 없음 — 남은 것: 12/31 확인 · 선택 결정 둘」처럼 알린다.
-  - 결정이 풀려야 개발이 생기면 그 결정만 먼저 묻는다(정할 것 · 안 · 추천과 근거). 답을 받으면 to-do에 결정을 적고, 생긴 개발 항목으로 다시 센다. 선택 결정이면 「정하지 않아도 이 to-do는 끝난다」를 같이 적는다.
-  - 시범 nowhere #083(2026-12-18): 12/31 판정을 기다리는 관찰 to-do를 잡았다. 개발거리는 본문이 선택 항목으로 적은 결정 둘에서 나온 것뿐이었는데, 계획까지 쓴 뒤 사용자가 「이게 #083이랑 관련 있는 내용 맞아?」라고 물어 그만두고 되돌렸다.
-- **이미 작업 브랜치가 있는 to-do는 그 브랜치를 이어 쓴다.** 병합 안 된 브랜치에 커밋이 있고, 그 브랜치를 판 세션이 지금 돌지 않을 때다(같은 PC 세션 목록 · 잡음 · handoff `갱신`으로 본다).
-  - 새로 따거나 이름을 바꾸지 않는다 — 해 둔 코드가 옛 브랜치에 남고 브랜치가 갈라진다. 그 브랜치의 신호는 다른 세션 몫으로 보지 않는다. handoff가 있으면 읽고 이어받는다.
-  - **계획이 이미 있으면(`참고`) 새로 쓰지 않는다.** 그 계획 맨 위에 4번 틀의 머리 줄(`to-do:` · `승인:` · `이어 가기:` · `실행:`)만 더해 그 브랜치에 커밋한다. 그 계획으로 이미 작업해 왔으면 `승인:`에 「기존 계획」이라고 적는다.
-  - 아래 「바로 잡는다」에서 브랜치를 따는 것과 골격을 만드는 것은 건너뛴다. 상태 줄의 `묶음 #NNN`과 `참고`, 잡음은 그대로 한다.
-  - 첫 시범(pagu #003, 2026-12-18)에서 이 경우의 규칙이 없어, 기존 계획을 두고 새 계획 골격을 main에 따로 만들었다.
-- **비어 있으면 바로 잡는다.** 후보를 찾고 사용자 답을 기다리는 동안에도 다른 세션이 같은 to-do를 고를 수 있다.
-  - `진행`으로 바꾸고 상태 줄에 `묶음 #NNN`을 적는다 — `- **상태:** 진행 (묶음 #NNN · MM/DD 착수)`. **md → Issue → Project를 같은 턴에 맞춘다**(→ [TODO 관리](../todo-workflow/SKILL.md)). 시범 nowhere #083에서 md만 바꾸고 Issue 본문을 빠뜨렸다.
-  - 작업 브랜치 `todo/NNN-<slug>`를 `origin/<base>`에서 워크트리로 딴다(→ [에이전트 작업 규칙](../agent-workflow/SKILL.md)의 「작업 격리」). `worktree: never`면 워크트리 대신 그 이유를 적은 `decisions`대로 브랜치를 다룬다.
-  - **계획 골격을 바로 커밋하고 push한다** — `docs/superpowers/plans/YYYY-MM-DD-<slug>.md`에 4번 틀의 머리 줄(`to-do:`에 전 상태 · `브랜치:` · `승인: 아직` · `이어 가기:`)과 「작성 중」만. 커밋 없는 브랜치는 `brief.py`가 병합된 것으로 보고 신호를 내지 않는다.
-  - 대표 to-do의 `참고`에 계획 경로와 브랜치를 건다(`docs-branch`에서).
-  - `handoff-unit: todo`면 색인에 줄을 두고 잡음 표시를 찍어 `docs-branch`에 push한다(→ [작업 인계](../handoff/SKILL.md)).
+- Read `#NNN` from `origin/<docs-branch>`. If there is no number, ask.
+- **If the status line has `묶음 #…`, the bundle has already started — go to "Resuming" in [resume.md](resume.md).** The same applies if it was called with the number of an added to-do.
+- Check whether it belongs to another session — the signals of `python3 <next-work skill 폴더>/brief.py` (claims, branches, worktrees, including those bundled by `묶음 #`) and the session list of the same PC (→ [next-work](../next-work/SKILL.md)). If another session holds it, stop and say so.
+- For a to-do that already has a PR (`병합 대기`), leave out the items in that PR and handle only the remaining ones.
+- **Before taking it, count the lead's development items.** The claim, the branch, and the plan skeleton are traces that would have to be undone. This check only reads the to-do document and takes a few minutes, so taking it afterwards leaves almost the same window for overlapping with another session.
+  - Development items are the open checkboxes minus these: those waiting for a check date · `(사람)` · unresolved `(결정)`·`(결정 · 선택)` · those the body marks as 「선택」 or 「범위 밖」 or that were dropped from the cause/goal candidates · procedural items such as review, PR, merge, and deploy (steps 8·9 do those).
+  - **If the count is 0, stop without taking it.** Commit nothing and say, for example, 「개발할 항목 없음 — 남은 것: 12/31 확인 · 선택 결정 둘」.
+  - If development only appears once a decision is made, ask that decision alone first (what to decide · the options · the recommendation and its grounds). When you get the answer, write the decision in the to-do and count again with the development items it created. If it is an optional decision, also write 「정하지 않아도 이 to-do는 끝난다」.
+  - Trial nowhere #083 (2026-12-18): an observation to-do waiting for a 12/31 verdict was taken. The only development came from two decisions the body listed as optional, and after the plan had been written the user asked 「이게 #083이랑 관련 있는 내용 맞아?」, so it was abandoned and undone.
+- **If the to-do already has a work branch, continue on that branch.** This applies when an unmerged branch has commits and the session that created it is not running now (check the session list of the same PC · claim marks · the handoff's `갱신`).
+  - Do not create a new one or rename it — the code already written stays on the old branch and the branches diverge. Do not treat that branch's signals as another session's. If there is a handoff, read it and take over.
+  - **If a plan already exists (`참고`), do not write a new one.** Add only the head lines of the skeleton in step 4 (`to-do:` · `승인:` · `이어 가기:` · `실행:`) at the very top of that plan and commit to that branch. If work has already been going on under that plan, write 「기존 계획」 in `승인:`.
+  - In "take it right away" below, skip creating the branch and creating the skeleton. Do the `묶음 #NNN` in the status line, `참고`, and the claim as usual.
+  - In the first trial (pagu #003, 2026-12-18) there was no rule for this case, and a new plan skeleton was created on main although a plan already existed.
+- **If it is free, take it right away.** Even while you search for candidates and wait for the user's answer, another session can choose the same to-do.
+  - Change it to `진행` and write `묶음 #NNN` in the status line — `- **상태:** 진행 (묶음 #NNN · MM/DD 착수)`. **Bring md → Issue → Project in line in the same turn** (→ [todo-workflow](../todo-workflow/SKILL.md)). In trial nowhere #083 only the md was changed and the Issue body was missed.
+  - Create the work branch `todo/NNN-<slug>` from `origin/<base>` as a worktree (→ "Work isolation" in [agent-workflow](../agent-workflow/SKILL.md)). With `worktree: never`, handle the branch without a worktree, as the `decisions` record with the reason says.
+  - **Commit and push the plan skeleton right away** — in `docs/superpowers/plans/YYYY-MM-DD-<slug>.md`, only the head lines of the skeleton in step 4 (previous status in `to-do:` · `브랜치:` · `승인: 아직` · `이어 가기:`) and 「작성 중」. `brief.py` treats a branch without commits as merged and gives no signal.
+  - Put the plan path and the branch in the lead to-do's `참고` (on `docs-branch`).
+  - With `handoff-unit: todo`, add a line to the index, put on the claim mark, and push to `docs-branch` (→ [handoff](../handoff/SKILL.md)).
 
-### 2. 묶을 후보를 찾는다
+### 2. Look for candidates to bundle
 
-열린 to-do(`done/` 제외)에서 찾는다.
+Look among open to-dos (excluding `done/`).
 
 ```sh
 git fetch -q
 git grep -n -iE '<경로|모듈|용어>' origin/<docs-branch> -- <todo> ':!<todo>/done'
 ```
 
-- 검색어는 잡은 to-do의 `손봐야 할 곳`·`참고`에 있는 경로, 그 일이 실제로 고칠 코드 경로(코드를 읽어 정한다), 핵심 용어다. 잡은 to-do를 `참고`로 거는 to-do와 잡은 to-do가 거는 to-do도 본다.
-- 걸린 to-do는 `배경`과 미완 항목을 읽는다. 파일 이름만 같다고 묶지 않는다.
+- The search terms are the paths in the `손봐야 할 곳`·`참고` of the to-do taken, the code paths that work will actually change (decide by reading the code), and the key terms. Also look at to-dos whose `참고` links to the one taken, and those it links to.
+- For the to-dos found, read `배경` and the open items. Do not bundle just because a file name matches.
 
-**후보는 개발할 항목이다.** 리뷰·PR·병합·배포 같은 절차 항목은 묶지 않는다. 그런 일은 이 묶음의 8·9번이 한다. 같은 브랜치에 실린 다른 to-do의 리뷰처럼 이 묶음의 리뷰가 덮을 것은 계획의 「통합 순서와 검증」에 리뷰 범위로 적는다. 개발할 후보가 없으면 3번에서 묻지 않는다. 첫 시범(pagu #003, 2026-12-18)에서 「#002 두 커밋 리뷰」·「#004 PR·병합」을 묶음 후보로 내밀어 사용자가 창을 닫았다.
+**Candidates are items to develop.** Do not bundle procedural items such as review, PR, merge, or deploy. Steps 8·9 of this bundle do that kind of work. If this bundle's review will cover something, such as the review of another to-do on the same branch, write it as review scope in the plan's 「통합 순서와 검증」. If there are no candidates to develop, do not ask in step 3. In the first trial (pagu #003, 2026-12-18), 「#002 두 커밋 리뷰」 and 「#004 PR·병합」 were offered as bundle candidates and the user closed the window.
 
-**묶는다** — 하나라도 맞으면:
-- 같은 파일·모듈을 고친다. 따로 하면 같은 곳을 두 번 열고 서로 부딪힌다.
-- 한쪽의 설계가 다른 쪽을 정한다(같은 스키마·API·화면·개념).
-- 한쪽이 다른 쪽의 선행 조건이거나, 나중에 하는 쪽이 먼저 한 것을 다시 뜯는다.
+**Bundle** — if any one of these holds:
+- They change the same file or module. Done separately, the same place is opened twice and the changes collide.
+- The design of one determines the other (the same schema, API, screen, or concept).
+- One is a prerequisite of the other, or the later one would tear up what the earlier one did.
 
-**안 묶는다:**
-- 다른 세션이 잡은 것.
-- 병합 안 된 PR에 이미 든 항목. 같은 to-do의 남은 항목은 후보다(1번의 대표와 같은 기준).
-- 영역만 같고 서로 영향이 없는 것 — PR만 커지고 정확도 이득은 없다.
-- 확인일을 기다리는 항목, 풀리지 않은 `(결정)` 항목. 그 항목만 빼고 나머지는 묶을 수 있다. 결정이 묶음 설계에 필요하면 3번에서 추천안을 붙여 같이 묻는다.
-- 리뷰어가 한 번에 볼 수 없는 크기. 처음 기준은 to-do 2~4개, 미완 항목 합쳐 십여 개다.
+**Do not bundle:**
+- What another session holds.
+- Items already in an unmerged PR. The remaining items of the same to-do are candidates (the same criterion as for the lead in step 1).
+- Things that share only an area and do not affect each other — the PR gets bigger with no gain in accuracy.
+- Items waiting for a check date, and unresolved `(결정)` items. You can leave out just those items and bundle the rest. If the decision is needed for the bundle's design, ask it together in step 3 with a recommendation.
+- A size a reviewer cannot look at in one go. The initial criterion is 2–4 to-dos and a dozen or so open items in total.
 
-다른 to-do의 **일부 항목만** 묶어도 된다. 어느 항목인지 계획에 적는다. **항목은 순번이 아니라 체크박스 글의 앞 몇 단어로 가리킨다** — `항목 「배치 동 읽기」·「번호 비우기」`. 체크박스엔 번호가 없어 세는 법이 갈리고, 항목이 늘면 순번이 밀린다. DB 구조 변경·되돌리기 어려운 변경은 묶어서 같이 설계해도 PR은 따로 먼저 낸다(7번) — 병합 세션이 그런 PR은 혼자 병합한다(→ [merge-pr](../merge-pr/SKILL.md)).
+You may bundle **only some items** of another to-do. Write in the plan which ones. **Refer to items by the first few words of the checkbox text, not by position** — `항목 「배치 동 읽기」·「번호 비우기」`. Checkboxes have no numbers, so ways of counting diverge, and positions shift when items are added. Even when DB structure changes and changes that are hard to revert are bundled and designed together, submit their PR separately and first (step 7) — the merge session merges such PRs alone (→ [merge-pr](../merge-pr/SKILL.md)).
 
-### 3. 묶음을 고르게 한다 — 묻는 것 1
+### 3. Let the user choose the bundle — question 1
 
-표를 쓰고, 여러 개를 고르는 창(Claude Code의 `AskUserQuestion`, `multiSelect: true`)으로 묻는다. 잡은 to-do는 이미 정해졌으니 창에 넣지 않는다. 창이 떠 있는 동안 표가 안 보일 수 있으니 선택지마다 **넣을 항목 · 묶는 이유**를 한두 문장으로 쓴다.
+Write the table and ask with a multi-select window (`AskUserQuestion` in Claude Code, `multiSelect: true`). The to-do taken is already decided, so do not put it in the window. The table may not be visible while the window is open, so for each option write **the items to add · the reason to bundle** in one or two sentences.
 
 ```
 잡은 것: #NNN : 제목
@@ -90,19 +90,19 @@ git grep -n -iE '<경로|모듈|용어>' origin/<docs-branch> -- <todo> ':!<todo
 검토했지만 뺀 것: #JJJ : 제목 — <이유>
 ```
 
-- 선택지는 질문 하나에 2~4개다. 후보가 하나거나 다섯 이상이면 질문마다 to-do를 3개까지만 넣고 `고르지 않음`을 더한다.
-- 창이 없는 환경(Codex·Gemini)에서는 표 아래에 「어떤 to-do를 같이 묶을까요? 「추천대로」 또는 번호로 알려 주세요.」라고 쓰고 멈춘다.
-- 후보가 없으면 묻지 않는다. 「묶을 것 없음 — 뺀 것: #NNN — <이유>」를 **답에** 적고 4번으로 간다. 계획 파일에만 두면, 바로 전에 next-work가 `같이 볼 것`으로 띄운 to-do가 왜 빠졌는지 사용자는 모른다(시범 nowhere #083).
-- `고르지 않음`만 골랐으면 대표 하나로 4번에 간다. 답 없이 창을 닫았으면 멈추고 묻는다 — 그만두려는 것일 수 있다(→ [resume.md](resume.md)의 「그만두기」).
-- **잡기 직전에 다시 본다.** 창이 떠 있는 동안 다른 세션이 후보를 잡았을 수 있다. `brief.py`를 다시 돌려, 고른 to-do에 신호가 생겼거나 상태 줄이 바뀌었으면 빼고 알린다.
-- **고른 것은 바로 잡는다.**
-  - 1번처럼 `진행`으로 바꾸고 상태 줄에 `묶음 #NNN`(대표 번호)을 적는다. 계획의 `to-do:` 줄에는 전 상태(대기·진행)를 적는다 — 빼거나 그만둘 때 되돌릴 값이다. 브랜치명엔 대표 번호만 실리므로, `brief.py`는 `묶음` 표시로 대표 브랜치의 신호를 넣은 to-do에도 낸다.
-  - 넣은 to-do마다 `참고`에 계획 경로와 브랜치를 건다(`docs-branch`에서). 1번에서 골격을 push했으니 받을 수 있는 파일이다.
-  - `handoff-unit: todo`면 넣은 to-do마다 색인 줄을 두고 줄마다 잡음 표시를 찍는다. 갈래 문서는 대표 번호 하나(`handoff-NNN.md`)로 두고, 넣은 to-do의 색인 줄은 그 문서를 가리킨다. 대표가 먼저 닫히면 갈래 문서를 남은 to-do 번호로 옮긴다(→ [갈래 단위](../handoff/todo-unit.md)).
+- One question holds 2–4 options. If there is one candidate or five or more, put at most 3 to-dos in each question and add `고르지 않음`.
+- In environments without such a window (Codex, Gemini), write 「어떤 to-do를 같이 묶을까요? 「추천대로」 또는 번호로 알려 주세요.」 below the table and stop.
+- If there are no candidates, do not ask. Write 「묶을 것 없음 — 뺀 것: #NNN — <이유>」 **in the answer** and go to step 4. Kept only in the plan file, the user does not know why a to-do that next-work had just shown under `같이 볼 것` was left out (trial nowhere #083).
+- If only `고르지 않음` was chosen, go to step 4 with the lead alone. If the window was closed without an answer, stop and ask — the user may want to quit (→ "Stopping" in [resume.md](resume.md)).
+- **Look again right before taking them.** Another session may have taken a candidate while the window was open. Run `brief.py` again, and if a chosen to-do gained a signal or its status line changed, leave it out and say so.
+- **Take the chosen ones right away.**
+  - As in step 1, change them to `진행` and write `묶음 #NNN` (the lead's number) in the status line. In the plan's `to-do:` line write the previous status (대기·진행) — it is the value to restore when removing or stopping. The branch name carries only the lead's number, so `brief.py` uses the `묶음` mark to show the lead branch's signals on the added to-dos as well.
+  - Put the plan path and the branch in the `참고` of each added to-do (on `docs-branch`). The skeleton was pushed in step 1, so it is a file others can fetch.
+  - With `handoff-unit: todo`, give each added to-do its index line and put a claim mark on each line. Keep one track document, under the lead's number (`handoff-NNN.md`), and point the index lines of the added to-dos to it. If the lead closes first, move the track document to the number of a remaining to-do (→ [track units](../handoff/todo-unit.md)).
 
-### 4. 계획을 쓴다
+### 4. Write the plan
 
-1번의 골격을 채운다. 계획은 이 브랜치가 만드는 코드를 설명하는 문서라 작업 브랜치에 둔다(→ [TODO 관리](../todo-workflow/SKILL.md)의 「spec/plan 연계」).
+Fill in the skeleton from step 1. The plan describes the code this branch produces, so keep it on the work branch (→ "Linking spec/plan" in [todo-workflow](../todo-workflow/SKILL.md)). Write the content in English; the head lines and headings are literals.
 
 ```markdown
 # <묶음 이름> 계획
@@ -113,76 +113,76 @@ git grep -n -iE '<경로|모듈|용어>' origin/<docs-branch> -- <todo> ':!<todo
 - 이어 가기: `/kickoff #NNN` — Claude Code에서 이 절차는 이 명령으로만 열린다
 - 실행: 순차 | 병렬 — <5번 조건 중 무엇 때문인지>
 
-## 완료 조건      <!-- to-do별로 이 묶음에서 닫히는 항목 · 확인 명령 -->
-## 설계 결정      <!-- 정한 것과 이유. 안 정한 것은 "미정:"에 (없으면 "미정: 없음") -->
-## 계약           <!-- 작업 사이에 걸리는 API·스키마·타입·파일 형식을 코드 모양으로. 병렬이면 필수 -->
+## 완료 조건      <!-- per to-do, the items this bundle closes · check commands -->
+## 설계 결정      <!-- what was decided and why. What is undecided goes under "미정:" (if none, "미정: 없음") -->
+## 계약           <!-- APIs, schemas, types, file formats shared between tasks, in the shape of code. Required when parallel -->
 ## 작업
 ### T1 <이름>
 - 고칠 파일: …
 - 먼저 끝나야 하는 것: 없음 | T?
 - 완료 확인: <명령 · 기대 결과>
-## 통합 순서와 검증   <!-- 합치는 순서 · 합친 뒤 돌릴 것 · 따로 낼 PR(DB 변경 등)과 그 순서 -->
-## 위험             <!-- 깨질 수 있는 곳 · 되돌리는 법 -->
+## 통합 순서와 검증   <!-- order of combining · what to run afterwards · PRs to submit separately (DB changes, etc.) and their order -->
+## 위험             <!-- where it can break · how to revert -->
 ```
 
-- 작업마다 고칠 파일을 적는다. 병렬 판정이 이 목록으로 정해진다.
-- 계약은 실제 코드 모양(타입 정의·경로·JSON shape·상태코드)으로 적는다. 「API를 맞춘다」 같은 말로 두지 않는다.
-- **설계가 커서 spec이 따로 필요하면 계획보다 spec을 먼저 쓴다.** spec은 계획을 쓰기 전에 `spec-reviewer`로 리뷰하고 사용자 승인을 받는다(→ [에이전트 작업 규칙](../agent-workflow/SKILL.md)의 「설계 리뷰」). 그 뒤 계획은 spec을 가리키고 단계로 옮겨 적는다.
+- Write the files each task changes. The parallel judgement is decided from this list.
+- Write contracts in the shape of actual code (type definitions, paths, JSON shape, status codes). Do not leave it at words like "align the API".
+- **If the design is large enough to need a separate spec, write the spec before the plan.** Have the spec reviewed by `spec-reviewer` and approved by the user before writing the plan (→ the design review in "Propose an independent review at set moments" of [agent-workflow](../agent-workflow/SKILL.md)). The plan then points to the spec and transcribes it into steps.
 
-### 5. 순차로 할지 병렬로 할지 정한다
+### 5. Decide sequential or parallel
 
-**병렬은 넷 다 맞을 때만:**
-1. 고칠 파일이 서로 겹치지 않는 작업 묶음이 둘 이상이다.
-2. 그 사이 계약이 계획에 코드 모양으로 고정돼 있다.
-3. 묶음마다 파일 여러 개에 걸친 로직 변경일 만큼 크다. 작으면 워커가 계획과 코드를 다시 읽는 비용이 더 크다.
-4. 묶음마다 자기 워크트리에서 돌릴 수 있는 확인 명령이 있다.
+**Parallel only if all four hold:**
+1. There are two or more groups of tasks whose files to change do not overlap.
+2. The contract between them is fixed in the plan in the shape of code.
+3. Each group is large enough to be a logic change across several files. If it is small, the cost of a worker rereading the plan and the code is greater.
+4. Each group has a check command that can be run in its own worktree.
 
-하나라도 아니면 순차다. DB 구조 변경·되돌리기 어려운 변경이 든 묶음과 `worktree: never`인 프로젝트도 순차다 — 그런 변경이 모든 워커의 밑 커밋이 되면 따로 낼 PR로 떼어낼 수 없다. 병렬로 정했으면 [parallel.md](parallel.md)를 연다 — 계약 커밋, 워커 워크트리, 워커에게 넘기는 것, 합치는 법이 있다.
+If any one fails, go sequentially. Bundles that include DB structure changes or changes that are hard to revert, and projects with `worktree: never`, are sequential too — if such a change becomes the base commit of all workers, it can no longer be split off into its own PR. If you decided on parallel, open [parallel.md](parallel.md) — it has the contract commit, worker worktrees, what to hand to workers, and how to combine.
 
-### 6. 계획 리뷰를 돌리고 승인받는다 — 묻는 것 2
+### 6. Run the plan review and get approval — question 2
 
-- **계획 리뷰는 병렬이거나, 계획에 새 설계가 있으면 돌린다.** 새 설계란 스키마·migration·API 같은 외부 계약, 데이터·보안·외부 원천을 정하는 것이다. 리뷰를 거친 spec을 옮겨 적기만 한 계획이면 돌리지 않는다. 병렬이면 설계 결함이 워커 수만큼 복제되므로 건너뛰지 않는다.
-- 리뷰어는 `spec-reviewer`. 넘기는 것은 계획, 기준(묶인 to-do·관련 `decisions`), 계획이 닿는 코드·문서의 경로뿐이다. 넘기는 법은 [에이전트 작업 규칙](../agent-workflow/SKILL.md)의 「리뷰를 돌릴 때」. 리뷰어는 git을 못 돌리고 경로로 읽으니 **어느 체크아웃의 경로인지**가 중요하다.
-  - 계획·코드는 작업 브랜치 워크트리의 절대 경로로 준다. 아니면 원래 clone의 옛 파일을 읽는다.
-  - to-do·`decisions`는 `docs-branch`에만 최신이 있다. 워크트리 사본은 브랜치를 딴 때 그대로다. `git fetch` 뒤 `git show origin/<docs-branch>:<경로> > <임시 경로>/<파일 이름>`으로 꺼내 그 경로를 준다.
-- 지적은 코드로 확인한 뒤 반영한다. 반영한 것과 안 한 것(이유)을 승인 질문에 붙인다.
-- 승인을 묻는 메시지에는 묶음 · 완료 조건 · 설계 결정과 미정 · 순차/병렬과 근거 · 드는 것(워커 수 · 남은 리뷰) · 리뷰 결과 · 계획 경로를 쓴다. 질문은 맨 끝 한 문단이다.
-- **사용자가 정할 설계 결정은 결정마다 따로 묻는다** — 정할 것 · 안 · 추천과 근거. 「계획 승인」 한 번에 묻어 넘기지 않는다. 계획에 추천안을 적어 두었어도 사용자가 정하기 전에는 `미정:`이다.
-- 기존 계획을 이어 쓰면(1번) 승인은 묶음이 늘었거나 계획을 바꿨을 때만 묻는다. 병렬로 바꾸는 것도 계획을 바꾸는 것이다. 그 밖이면 리뷰만 돌리고 7번으로 간다.
-- 승인받으면 계획의 `승인:`을 날짜로 바꿔 커밋·push한다. 이어 받는 세션은 이 줄로 승인 여부를 안다.
+- **Run the plan review if the work is parallel or the plan contains a new design.** A new design is one that decides an external contract such as a schema, migration, or API, or data, security, or an external source. Do not run it for a plan that merely transcribes a reviewed spec. With parallel work a design defect is replicated by the number of workers, so do not skip it.
+- The reviewer is `spec-reviewer`. Hand over only the plan, the criteria (the bundled to-dos and related `decisions`), and the paths of the code and documents the plan touches. For how to hand over, see "When running a review" in [agent-workflow](../agent-workflow/SKILL.md). The reviewer cannot run git and reads by path, so **which checkout the path belongs to** matters.
+  - Give the plan and code as absolute paths in the work branch worktree. Otherwise it reads old files in the original clone.
+  - The latest to-dos and `decisions` exist only on `docs-branch`. The worktree copy is as it was when the branch was created. After `git fetch`, extract them with `git show origin/<docs-branch>:<경로> > <임시 경로>/<파일 이름>` and give that path.
+- Check the points against the code before adopting them. Attach what you adopted and what you did not (with the reason) to the approval question.
+- In the message asking for approval, write the bundle · completion conditions · design decisions and what is undecided · sequential/parallel and the grounds · what it costs (number of workers · remaining reviews) · the review result · the plan path. The question is one paragraph at the very end.
+- **Ask design decisions the user has to make one by one** — what to decide · the options · the recommendation and its grounds. Do not bury them in a single 「계획 승인」. Even if the plan contains a recommendation, it is `미정:` until the user decides.
+- When continuing with an existing plan (step 1), ask for approval only if the bundle grew or you changed the plan. Switching to parallel is also a change to the plan. Otherwise just run the review and go to step 7.
+- Once approved, change the plan's `승인:` to the date and commit and push. A session that takes over learns from this line whether it was approved.
 
-### 7. 실행한다
+### 7. Execute
 
-- **순차:** 메인이 계획의 작업 순서대로 작업 브랜치 워크트리에서 한다. 작업마다 완료 확인을 돌리고 커밋한다.
-- **병렬:** [parallel.md](parallel.md) 순서대로.
-- **DB 구조 변경·되돌리기 어려운 변경:**
-  - 따로 먼저 낼 수 있는 것은 **옛 코드와 같이 돌아도 깨지지 않는 변경**뿐이다(칸·테이블 추가처럼). 옛 코드를 깨는 변경은 따로 내지 않고 묶음 PR에 넣는다. 그 묶음 PR은 혼자 병합되고, 본문 「병합·배포 때 할 일」에 DB 변경과 순서를 적는다.
-  - 따로 낼 때는 작업 브랜치에서 그 변경을 가장 먼저 커밋한다. 그 커밋에서 `verify`와 diff 리뷰(8번과 같은 방식)를 돌린 뒤 `todo/NNN-<slug>-db`로 push해 PR #D를 올린다: `git push origin <그 커밋>:refs/heads/todo/NNN-<slug>-db`.
-  - #D 본문 첫 줄은 `to-do #NNN — DB 변경, 묶음 PR보다 먼저`다. `merge: batch`면 그 DB 항목이 든 to-do의 상태 줄에 `PR [#D](<url>) 병합 대기 — DB 먼저`를 단다. 개발은 이어 간다 — `brief.py`는 그 to-do를 병합 대기 칸에 두고 대표 브랜치의 신호를 붙인다.
-  - 묶음 PR 본문의 「병합·배포 때 할 일」에 「먼저 병합돼야 하는 PR #D」를 적는다(→ [merge-pr](../merge-pr/SKILL.md)).
-- 계획에 없던 것이 나오면, 구현 세부는 그대로 하고 계획에 한 줄 덧붙인다. 계약·묶음·완료 조건이 바뀌면 멈추고 묻는다.
-- 실패로 확정된 접근, 대화에서만 나온 결정은 그 순간 handoff에 적는다(→ [작업 인계](../handoff/SKILL.md)). 한 세션에 안 끝나면 [resume.md](resume.md)의 「떠날 때」대로 넘긴다.
+- **Sequential:** the main session works in the work branch worktree in the plan's task order. For each task, run the completion check and commit.
+- **Parallel:** in the order of [parallel.md](parallel.md).
+- **DB structure changes and changes that are hard to revert:**
+  - Only **changes that do not break while running alongside the old code** (such as adding a column or table) can be submitted separately and first. Do not submit a change that breaks the old code separately; put it in the bundle PR. That bundle PR is merged alone, with the DB change and the order written under 「병합·배포 때 할 일」 in its body.
+  - When submitting separately, commit that change first of all on the work branch. At that commit run `verify` and a diff review (the same way as step 8), then push it as `todo/NNN-<slug>-db` and open PR #D: `git push origin <그 커밋>:refs/heads/todo/NNN-<slug>-db`.
+  - The first line of #D's body is `to-do #NNN — DB 변경, 묶음 PR보다 먼저`. With `merge: batch`, put `PR [#D](<url>) 병합 대기 — DB 먼저` in the status line of the to-do that contains the DB item. Development continues — `brief.py` keeps that to-do in the waiting-for-merge section and attaches the lead branch's signals.
+  - Under 「병합·배포 때 할 일」 in the bundle PR's body, write 「먼저 병합돼야 하는 PR #D」 (→ [merge-pr](../merge-pr/SKILL.md)).
+- If something not in the plan comes up, go ahead with implementation details and add one line to the plan. If the contract, the bundle, or the completion conditions change, stop and ask.
+- Write approaches confirmed as failed, and decisions that exist only in the conversation, into the handoff at that moment (→ [handoff](../handoff/SKILL.md)). If it does not finish in one session, hand over as in "Leaving" of [resume.md](resume.md).
 
-### 8. 합친 결과를 검증·리뷰한다
+### 8. Verify and review the combined result
 
-- 작업 브랜치에서 `verify`를 돌린다. 작업별로 돌린 `verify-quick`로 대신하지 않는다.
-- **diff 리뷰는 코드 로직이 바뀌었으면 돌린다.** 리뷰어는 `reviewer`. 워커별로 따로 돌리지 않고 합친 diff에 한 번 돌린다 — 나눈 경계에서 생긴 문제는 합친 diff에서만 보인다.
-  - diff는 저장소 밖 임시 파일로 저장한다: `git diff origin/<base>...HEAD > <임시 경로>/kickoff-NNN.diff`.
-  - 넘기는 것은 그 diff 파일 경로, 작업 브랜치 워크트리의 절대 경로, 기준(계획 · 묶인 to-do — to-do는 6번처럼 `docs-branch`에서 꺼낸 것)뿐이다. 리뷰어가 호출부·테스트를 바뀐 파일로 읽게 하려는 것이다.
-  - 문서·설정만 바뀌었으면 돌리지 않고 보고에 「diff 리뷰 생략 — 문서만」이라고 적는다.
-- 지적은 코드·실측으로 확인한 뒤 메인이 고치고 `verify`를 다시 돌린다.
+- Run `verify` on the work branch. Do not substitute the `verify-quick` runs done per task.
+- **Run a diff review if code logic changed.** The reviewer is `reviewer`. Do not run it per worker; run it once on the combined diff — problems created at the boundaries you split along are visible only in the combined diff.
+  - Save the diff as a temporary file outside the repository: `git diff origin/<base>...HEAD > <임시 경로>/kickoff-NNN.diff`.
+  - Hand over only that diff file's path, the absolute path of the work branch worktree, and the criteria (the plan · the bundled to-dos — extracted from `docs-branch` as in step 6). This is so that the reviewer reads call sites and tests in their changed form.
+  - If only documents or settings changed, do not run it and write 「diff 리뷰 생략 — 문서만」 in the report.
+- The main session checks the points against code and measurements, fixes them, and runs `verify` again.
 
-### 9. PR을 올리고 끝낸다
+### 9. Open the PR and finish
 
-- 묶음 하나에 PR 하나다(7번에서 따로 낸 DB 변경 PR은 별도). 본문은 [merge-pr](../merge-pr/SKILL.md)의 「PR 본문에 적을 것」 형식이고, 첫 줄은 `to-do #NNN · #MMM · #KKK(항목 「…」·「…」)`이다 — 병합 세션이 본문의 번호로 to-do를 찾는다.
-- **`merge`가 `batch`(기본)면** 묶인 to-do마다 상태 줄에 `PR [#N](<url>) 병합 대기`를 단다. 일부 항목만 묶인 to-do는 그 뒤에 항목을 적는다 — `PR [#N](<url>) 병합 대기 — 항목 「…」·「…」`. PR 번호와 「병합 대기」 사이에 다른 글을 넣으면 `brief.py`가 번호를 못 읽는다. 일부만 묶인 to-do의 남은 항목은 병합과 상관없이 이어서 할 수 있다.
-- **`merge: direct`면** `병합 대기`를 달지 않는다. 병합할 사람이 따로 없어서, 달면 아무도 집어 가지 않는 칸에 들어간다. 승인을 받아 병합한다(→ [merge-pr](../merge-pr/SKILL.md)).
-- **`묶음 #NNN`은 묶음 PR이 병합될 때 뗀다.** `merge: batch`면 병합 세션이 `병합 대기`를 바꾸며 같이 떼고(→ [merge-pr](../merge-pr/SKILL.md)), `direct`면 병합한 이 세션이 뗀다. 남겨 두면 `brief.py`가 대표의 다음 작업 신호를 이 to-do에 계속 붙이고, 이 to-do를 다시 묶을 때 표시가 둘이 된다. 먼저 낸 DB PR #D가 병합될 때는 떼지 않는다.
-- 묶인 to-do마다 단계를 판정해 정리한다(→ [todo-stage](../todo-stage/SKILL.md)).
+- One bundle is one PR (a DB-change PR submitted separately in step 7 is extra). The body follows "What to write in the PR body" in [merge-pr](../merge-pr/SKILL.md), and its first line is `to-do #NNN · #MMM · #KKK(항목 「…」·「…」)` — the merge session finds the to-dos by the numbers in the body.
+- **With `merge` as `batch` (default)**, put `PR [#N](<url>) 병합 대기` in the status line of each bundled to-do. For a to-do bundled only in part, write the items after it — `PR [#N](<url>) 병합 대기 — 항목 「…」·「…」`. Put any other text between the PR number and 「병합 대기」 and `brief.py` cannot read the number. The remaining items of a partly bundled to-do can continue regardless of the merge.
+- **With `merge: direct`** do not put on `병합 대기`. There is no separate person to merge, so the to-do would land in a section nobody picks up from. Get approval and merge (→ [merge-pr](../merge-pr/SKILL.md)).
+- **Remove `묶음 #NNN` when the bundle PR is merged.** With `merge: batch` the merge session removes it while changing `병합 대기` (→ [merge-pr](../merge-pr/SKILL.md)); with `direct` this session, which merged, removes it. Left in place, `brief.py` keeps attaching the lead's next work signals to this to-do, and bundling this to-do again gives it two marks. Do not remove it when the DB PR #D submitted first is merged.
+- Judge the stage of each bundled to-do and clean up (→ [todo-stage](../todo-stage/SKILL.md)).
 
-## 보고 형식
+## Report format
 
-묶음 한 줄을 먼저 쓰고, 이어서 묶인 to-do마다 [todo-stage](../todo-stage/SKILL.md)의 보고 형식을 그대로 쓴다(`#NNN : 제목` 다음 줄에 `단계:` · 「남은 일」은 그 to-do 안의 것만). 정리한 것이 같으면 맨 끝에 한 번만 쓴다.
+Write one line for the bundle first, then for each bundled to-do use the report format of [todo-stage](../todo-stage/SKILL.md) as is (`단계:` on the line after `#NNN : 제목` · 「남은 일」 only what is inside that to-do). If what was cleaned up is the same, write it only once at the very end.
 
 ```
 묶음: PR #N — 순차 | 병렬(워커 2) · verify 통과 · 계획 리뷰 지적 3(반영 2) · diff 리뷰 지적 1(반영 1)
@@ -198,17 +198,17 @@ git grep -n -iE '<경로|모듈|용어>' origin/<docs-branch> -- <todo> ':!<todo
 - 항목 4 …
 ```
 
-## 주의
+## Cautions
 
-- **첫 판의 값은 시범 전 짐작이다.** 「to-do 2~4개, 항목 십여 개」, 병렬 조건 3번의 크기, 워커 3개 상한([parallel.md](parallel.md))이 그렇다. 보고의 `시범 기록` 줄을 근거로, 조정할 만하면 dev-conventions의 `inbox/`에 후보로 올린다.
-- **이어 쓰는 브랜치 이름에 to-do 번호가 없으면 `brief.py`가 그 브랜치를 신호로 내지 못한다**(→ [에이전트 작업 규칙](../agent-workflow/SKILL.md)의 브랜치명 규칙). 이름은 바꾸지 않는다. 브랜치 단위 handoff면 그 파일의 `갱신`이 대신 보인다.
-- **Claude Code에서는 `/kickoff`로만 열린다.** `disable-model-invocation`이라 description이 모델 문맥에 실리지 않는다 — 슬래시 없이 「킥오프」라고만 쓰면 이 skill을 모른다. 이 설정을 모르는 에이전트(Codex 등)는 description으로만 거른다 — 사용자가 부르지 않았으면 열지 않는다.
+- **The values in this first version are guesses made before any trial.** That goes for "2–4 to-dos, a dozen or so items", the size in parallel condition 3, and the limit of 3 workers ([parallel.md](parallel.md)). Using the `시범 기록` line of the reports as evidence, submit a candidate to dev-conventions `inbox/` if an adjustment is warranted.
+- **If the name of a branch you continue on has no to-do number, `brief.py` cannot show that branch as a signal** (→ the branch name rule in [agent-workflow](../agent-workflow/SKILL.md)). Do not rename it. With branch-unit handoffs, that file's `갱신` shows instead.
+- **In Claude Code it opens only with `/kickoff`.** Because of `disable-model-invocation`, the description is not loaded into the model's context — if the user just writes 「킥오프」 without the slash, the model does not know this skill. Agents that do not know this setting (Codex, etc.) filter only by the description — do not open it unless the user called it.
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `todo` · `docs-branch` — to-do를 읽고 상태를 올릴 곳.
-- `handoff` · `handoff-unit` — 잡음 표시와 인계. `todo` 단위면 색인 줄과 대표 번호의 갈래 문서를 쓴다.
-- `verify` · `verify-quick` — 합친 결과 검증 · 작업별 완료 확인.
-- `decisions` — 계획 리뷰에 기준으로 넘길 기존 결정. `worktree: never`의 이유도 여기 있다.
-- `merge` — `batch`(기본)면 9번에서 `병합 대기`를 달고 끝낸다. `direct`면 달지 않고 승인을 받아 병합한다.
-- `worktree` — `never`면 워크트리 없이 `decisions`대로 하고, 병렬을 쓰지 않는다.
+- `todo` · `docs-branch` — where to read to-dos and push status.
+- `handoff` · `handoff-unit` — claim marks and handoff. With the `todo` unit, use index lines and the track document under the lead's number.
+- `verify` · `verify-quick` — verification of the combined result · completion check per task.
+- `decisions` — existing decisions to hand over as criteria in the plan review. The reason for `worktree: never` is here too.
+- `merge` — with `batch` (default), put on `병합 대기` in step 9 and finish. With `direct`, do not put it on; get approval and merge.
+- `worktree` — with `never`, work without worktrees as `decisions` says and do not use parallel.

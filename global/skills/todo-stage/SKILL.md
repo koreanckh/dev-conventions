@@ -1,82 +1,82 @@
 ---
 name: todo-stage
-description: to-do 작업 덩어리(PR·병합·배포·날짜 확인)를 마치고 보고할 때, 「끝났어?·할 일 남았어?·배포까지 됐어?·트래킹만 하면 돼?」를 받았을 때, 또는 「트래킹할 수 있게 남기고 정리해줘」를 받았을 때 — 이어서 개발할지, 추적으로 넘기고 마무리할지를 그 to-do의 단계(개발 계속·병합 대기·승인 대기·사람 몫·추적·닫기)로 판정하고, 병합 대기·추적·닫기면 묻지 않고 정리한다
+description: When finishing a chunk of to-do work (PR, merge, deploy, dated check) and reporting it, when asked 「끝났어?·할 일 남았어?·배포까지 됐어?·트래킹만 하면 돼?」, or when told 「트래킹할 수 있게 남기고 정리해줘」 — judges by the to-do's stage (개발 계속·병합 대기·승인 대기·사람 몫·추적·닫기) whether to keep developing or to hand it over to tracking and wrap up, and for 병합 대기·추적·닫기 cleans up without asking
 ---
 
-# to-do 단계 판정과 정리
+# Judging a to-do's stage and cleaning up
 
-작업을 마칠 때마다 사용자는 「끝났나」와 「정리해줘」를 따로 말해야 했다(nowhere, 2026-12-01~14).
-- 「할 일 없어? / 배포까지 됐어? / 트래킹만 하면 돼?」라는 질문이 9번 있었다.
-- 그 바로 뒤에 「트래킹할 수 있게 남기고 정리해줘」가 8번 이어졌다.
-- 원인은 보고에 단계가 한 줄로 없었던 것이다.
+Every time work finished, the user had to say 「끝났나」 and 「정리해줘」 separately (nowhere, 2026-12-01~14).
+- The question 「할 일 없어? / 배포까지 됐어? / 트래킹만 하면 돼?」 came up 9 times.
+- Right after it, 「트래킹할 수 있게 남기고 정리해줘」 followed 8 times.
+- The cause was that reports had no single line stating the stage.
 
-이 skill은 그 to-do를 **이어서 개발할지, 추적으로 넘기고 마무리할지** 판정한다. 판정 결과가 단계다(`stage`). 보고할 때마다 단계를 밝히고, 병합 대기·추적·닫기 단계면 묻지 않고 정리한다. 단계 기준은 프로젝트 AGENTS.md의 「완료 기준」 줄에서 읽는다. 상태를 바꾸는 방법은 → [TODO 관리](../todo-workflow/SKILL.md), handoff 정리는 → [작업 인계](../handoff/SKILL.md), PR을 모아 병합하는 순서는 → [merge-pr](../merge-pr/SKILL.md), 다음 갈래 고르기는 → [next-work](../next-work/SKILL.md).
+This skill judges whether to **keep developing the to-do or hand it over to tracking and wrap up**. The result of the judgement is the stage (`stage`). State the stage in every report, and in the 병합 대기 (waiting for merge), 추적 (tracking), and 닫기 (closing) stages clean up without asking. The stage criteria are read from the 「완료 기준」 line in the project's AGENTS.md. For how to change status → [todo-workflow](../todo-workflow/SKILL.md), for handoff cleanup → [handoff](../handoff/SKILL.md), for the order of collecting and merging PRs → [merge-pr](../merge-pr/SKILL.md), for choosing the next track → [next-work](../next-work/SKILL.md).
 
-## 원칙
+## Principles
 
-- **보고마다 단계를 한 줄로 밝힌다.** `#NNN : 제목` 바로 다음 줄에 `단계: <단계> — <한 구절>`을 쓴다. 한 to-do 안에서 조각(1차분·2차분, 하위 갈래)마다 단계가 다르면 조각마다 한 줄씩 쓴다. 예: 1차분은 추적, 2차분은 개발 계속.
-- **「남은 일」에는 이 to-do 안의 항목만 쓴다.** 다른 to-do의 일은 쓰지 않는다. 이 to-do의 항목이 다른 to-do를 기다릴 때만 그 항목 안에 이유로 한 구절 붙인다. 여러 to-do를 나란히 보이는 곳은 next-work, 병합 세션, `/kickoff` 묶음의 보고뿐이다 — 그때도 to-do마다 그 to-do 안의 것만 쓴다. 이 규칙은 사용자 지적 두 번에서 나왔다(nowhere 2026-12-11 「남은 일이라고 알려주는게 지금 #171에서의 일이야?」, 2026-12-14 「다른 todo에 있는걸 같이 표시해주면 헷갈려」).
-- **판정은 문서 표기가 아니라 실제 상태로 한다.** md에 「배포됨」이라고 적혀 있어도 믿지 않는다. git·PR·운영 태그를 직접 본다.
-- **정리는 묻지 않고, 병합·배포·운영 쓰기는 묻는다.** 문서 갱신과 이 세션이 만든 로컬 작업물 정리는 되돌릴 수 있다. 병합·배포·운영 쓰기는 always-on 규칙대로 승인을 받는다. 워크트리를 지울 때(`git worktree remove`)는 권한 확인 창이 뜬다 — 그대로 둔다. 무시된 파일은 `--force` 없이도 워크트리와 함께 지워져서, 그 창이 유일한 멈춤이다(2026-12-27 실험).
+- **State the stage in one line in every report.** On the line right after `#NNN : 제목`, write `단계: <단계> — <한 구절>`. If pieces within one to-do (first batch, second batch, sub-tracks) are at different stages, write one line per piece. E.g. the first batch is 추적, the second batch is 개발 계속.
+- **「남은 일」 lists only items inside this to-do.** Do not write work from other to-dos. Only when an item of this to-do waits for another to-do, add that as a reason, in a phrase, inside the item. The only places that show several to-dos side by side are next-work, the merge session, and reports of a `/kickoff` bundle — and even then, for each to-do write only what is inside it. This rule came from two complaints by the user (nowhere 2026-12-11 「남은 일이라고 알려주는게 지금 #171에서의 일이야?」, 2026-12-14 「다른 todo에 있는걸 같이 표시해주면 헷갈려」).
+- **Judge by the actual state, not by what the documents say.** Do not trust the md even if it says 「배포됨」. Look at git, the PR, and the production tag directly.
+- **Clean up without asking; ask for merges, deploys, and production writes.** Updating documents and cleaning up local artifacts this session made can be undone. Merges, deploys, and production writes get approval per the always-on rule. Removing a worktree (`git worktree remove`) brings up a permission prompt — leave it that way. Ignored files are deleted together with the worktree even without `--force`, so that prompt is the only stop (experiment 2026-12-27).
 
-## 단계
+## Stages
 
-| 단계 | 조건 | 할 일 |
+| Stage | Condition | What to do |
 |---|---|---|
-| 개발 계속 | 지금 할 수 있는 미완 항목이 있다. 날짜가 지났거나 오늘인 확인도 여기 든다 | 승인받은 범위 안이면 이어서 한다. 범위 밖이면 다음 한 수를 적고 묻는다 |
-| 병합 대기 | 작업 세션이 할 일을 마치고 PR을 올렸다. 병합·배포는 병합 세션 몫이다(`merge: direct`면 이 단계가 없다) | **병합할지 묻지 않는다.** 아래 「정리 — 병합 대기」를 하고 끝낸다 |
-| 승인 대기 | 배포·운영 쓰기·사람의 결정(`(결정)` 항목)만 남았거나, 남은 개발이 그 결정을 기다린다. `merge: direct`면 병합도 여기 든다 | 마지막에 따로 한 문단으로 승인 질문 하나 — 결정이면 추천안을 붙인다 |
-| 사람 몫 | 남은 것이 `(사람)` 항목뿐이다 | 누가 무엇을 하면 되는지 한 줄. 묻지 않는다 |
-| 추적 | 「완료 기준」의 단계가 다 끝났고, 열린 항목은 미래 날짜의 `**확인 YYYY-MM-DD**`뿐이다 | 아래 「정리」를 하고 보고한다 |
-| 닫기 | 열린 체크박스가 없다(마지막 확인까지 끝났다) | 아래 「닫기」를 하고 보고한다 |
+| 개발 계속 (keep developing) | There is an open item that can be done now. A check whose date is past or today also counts | If it is within the approved scope, continue. If not, write the next move and ask |
+| 병합 대기 (waiting for merge) | The work session finished its work and opened the PR. Merging and deploying belong to the merge session (with `merge: direct` this stage does not exist) | **Do not ask whether to merge.** Do "Cleanup — 병합 대기" below and finish |
+| 승인 대기 (waiting for approval) | Only a deploy, a production write, or a person's decision (a `(결정)` item) remains, or the remaining development waits for that decision. With `merge: direct` merging also counts here | One approval question in a separate paragraph at the end — if it is a decision, attach a recommendation |
+| 사람 몫 (a person's job) | Only `(사람)` items remain | One line on who has to do what. Do not ask |
+| 추적 (tracking) | Every step of 「완료 기준」 is done, and the only open items are `**확인 YYYY-MM-DD**` with future dates | Do "Cleanup" below and report |
+| 닫기 (closing) | No open checkboxes (the last check is done too) | Do "Closing" below and report |
 
-## 판정 순서
+## Order of judgement
 
-1. **to-do를 `docs-branch` 기준으로 읽는다.** `git fetch` 뒤 `git show origin/<docs-branch>:<todo>/<NNN>-…md`. 열린 체크박스를 다섯으로 나눈다.
-   - 날짜가 지났거나 오늘인 확인
-   - 미래 날짜의 확인
-   - `(사람)` 항목
-   - `(결정)` 항목
-   - 그 밖의 항목
-2. **「완료 기준」의 단계마다 실제 상태를 본다.**
-   - PR: 열려 있고 draft가 아닌지, 작업 브랜치 끝 커밋이 PR에 올라가 있는지 `gh pr view <N> --json state,isDraft,headRefOid`로 본다.
-   - 병합: 작업 브랜치 끝 커밋이 `origin/<base>`의 조상인지 `git merge-base --is-ancestor <sha> origin/<base>`로 본다. squash로 병합하는 저장소면 PR 상태(`gh pr view`)를 본다.
-   - push: `git log origin/<base>..<base>`가 비어 있어야 한다.
-   - 배포·공개 확인: `ops` 문서에 적힌 확인 방법을 쓴다(운영 태그·공개 URL). 방법이 없으면 「배포 확인 방법 없음」이라고 보고하고 승인 대기로 둔다.
-3. **표대로 판정한다.** 조각이 여럿이면 조각마다 따로 판정한다.
+1. **Read the to-do as of `docs-branch`.** After `git fetch`, `git show origin/<docs-branch>:<todo>/<NNN>-…md`. Sort the open checkboxes into five.
+   - Checks whose date is past or today
+   - Checks with a future date
+   - `(사람)` items
+   - `(결정)` items
+   - Everything else
+2. **Look at the actual state for each step of 「완료 기준」.**
+   - PR: with `gh pr view <N> --json state,isDraft,headRefOid`, check that it is open and not a draft, and that the tip commit of the work branch is on the PR.
+   - Merge: check with `git merge-base --is-ancestor <sha> origin/<base>` that the tip commit of the work branch is an ancestor of `origin/<base>`. In a repository that merges by squash, look at the PR state (`gh pr view`).
+   - Push: `git log origin/<base>..<base>` must be empty.
+   - Deploy and public check: use the method written in the `ops` document (production tag, public URL). If there is no method, report 「배포 확인 방법 없음」 and leave it at 승인 대기.
+3. **Judge by the table.** If there are several pieces, judge each separately.
 
-## 정리 — 병합 대기
+## Cleanup — 병합 대기
 
-작업 세션의 끝이다. to-do가 끝난 것은 아니므로 상태는 `진행` 그대로다. 병합과 그 뒤 판정은 병합 세션이 한다.
+This is the end of the work session. The to-do is not finished, so the status stays `진행`. The merge session does the merge and the judgement after it.
 
-1. **PR 본문을 확인한다.** 병합 세션은 개발 과정을 모른다. 확인하지 못한 것과 배포 때 할 일이 대화에만 있으면 PR로 옮긴다 → [merge-pr](../merge-pr/SKILL.md)의 「PR 본문에 적을 것」.
-2. **to-do 상태 줄에 `PR [#N](<url>) 병합 대기`를 적고 미러를 맞춘다.** 병합 세션과 next-work가 이 표시를 읽는다.
-3. **handoff를 맞추고 잡음 표시를 지운다.** `다음 한 수`는 `PR #N 병합 대기`다. 브랜치 단위 handoff는 지우지 않는다 — 병합 세션이 읽고 지운다.
-4. **워크트리를 지운다.** 커밋 안 한 변경이 없고 브랜치가 모두 push됐는지, 무시된 파일 중 남길 것(env 파일·수집 중간 결과)이 없는지(`git status --ignored --short`) 보고 지운다. 로컬·원격 브랜치는 병합 뒤에 지운다.
-5. 아래 「정리 — 추적」의 6번(예약 작업·프로세스)을 본다.
+1. **Check the PR body.** The merge session does not know how the work was developed. If what was not verified, or what must be done at deploy, exists only in the conversation, move it to the PR → "What to write in the PR body" in [merge-pr](../merge-pr/SKILL.md).
+2. **Write `PR [#N](<url>) 병합 대기` in the to-do's status line and bring the mirror in line.** The merge session and next-work read this mark.
+3. **Bring the handoff in line and remove the claim mark.** `다음 한 수` is `PR #N 병합 대기`. Do not delete a branch-unit handoff — the merge session reads it and deletes it.
+4. **Delete the worktree.** Do so after checking that there are no uncommitted changes, that the branch is fully pushed, and that no ignored file needs to be kept (env files, intermediate collection results) (`git status --ignored --short`). Delete the local and remote branches after the merge.
+5. Look at step 6 (scheduled jobs, processes) of "Cleanup — 추적" below.
 
-## 정리 — 추적
+## Cleanup — 추적
 
-묻지 않고 하고, 한 일을 한 줄씩 보고한다.
+Do it without asking, and report what you did, one line each.
 
-1. **남은 확인 줄을 점검한다.** `- [ ] **확인 YYYY-MM-DD** <무엇> — <방법>` 형식인지, 방법(명령·쿼리 위치)과 기대값이 적혀 있는지 본다. 기대값이 대화에만 있으면 to-do로 옮긴다.
-2. **md → Issue → Project를 맞춘다.** 상태는 `진행` 그대로다 → [TODO 관리](../todo-workflow/SKILL.md).
-3. **handoff를 맞춘다.**
-   - `handoff-unit: todo`: 색인 줄의 `다음 한 수`를 가장 가까운 확인 날짜로 바꾼다. 갈래 문서는 지금 상태로 덮어쓰고, 더 필요 없으면 지운다.
-   - 브랜치 단위: 병합 때 handoff 파일을 지운다 → [작업 인계 — 병합할 때](../handoff/on-merge.md).
-4. **이 세션의 잡음 표시를 지운다.** 날짜를 기다리기로 한 경우만 예외다. 그때는 끝 시각(`~`)을 단다.
-5. **병합된 작업물을 지운다.** 병합을 확인한 작업 브랜치의 워크트리와 로컬 브랜치를 `git worktree remove`와 `git branch -d`로 지운다. 지우기 전에 워크트리에 커밋 안 한 변경이 없는지, 무시된 파일 중 남길 것이 없는지(`git status --ignored --short`) 본다. 원격 브랜치는 저장소 관례를 따른다.
-6. **이 세션이 건 예약 작업이나 띄운 프로세스가 남지 않았는지 본다.** 남기기로 했으면 그 사실과 끝낼 때를 to-do에 적는다.
-7. **재사용할 교훈이 있었는지 한 번 본다** → [작업 인계 — 병합할 때](../handoff/on-merge.md) 3번.
-8. **다음 갈래는 여기서 고르지 않는다.** 보고 끝에 「다음 할 일은 next-work로 고를 수 있다」를 한 줄만 붙인다. 고르기 시작하면 다른 to-do가 「남은 일」에 섞인다.
+1. **Check the remaining check lines.** See that they are in the format `- [ ] **확인 YYYY-MM-DD** <무엇> — <방법>` and that the method (where the command or query is) and the expected value are written. If the expected value exists only in the conversation, move it into the to-do.
+2. **Bring md → Issue → Project in line.** The status stays `진행` → [todo-workflow](../todo-workflow/SKILL.md).
+3. **Bring the handoff in line.**
+   - `handoff-unit: todo`: change `다음 한 수` in the index line to the nearest check date. Overwrite the track document with the current state, and delete it if it is no longer needed.
+   - Branch unit: the handoff file is deleted at merge → [handoff — on merge](../handoff/on-merge.md).
+4. **Remove this session's claim mark.** The only exception is when it was decided to wait for a date. Then attach an end time (`~`).
+5. **Delete merged artifacts.** Remove the worktree and the local branch of a work branch whose merge you confirmed, with `git worktree remove` and `git branch -d`. Before deleting, check that the worktree has no uncommitted changes and that no ignored file needs to be kept (`git status --ignored --short`). For the remote branch follow the repository's convention.
+6. **Check that no scheduled job this session set up and no process it started remains.** If it was decided to leave one, write that fact and when it ends in the to-do.
+7. **Check once whether there was a reusable lesson** → step 3 of [handoff — on merge](../handoff/on-merge.md).
+8. **Do not choose the next track here.** Add only one line at the end of the report: 「다음 할 일은 next-work로 고를 수 있다」. Once you start choosing, other to-dos get mixed into 「남은 일」.
 
-## 닫기
+## Closing — 닫기
 
-[TODO 관리](../todo-workflow/SKILL.md) 「상태 전환」의 완료 행대로 처리한다. 마지막 확인 결과를 `[x]` 줄에 한 구절로 붙이고, `done/`으로 옮기고, 이슈를 닫고, 보드를 Done으로 바꾼다.
+Follow the Completed row of "Status transitions" in [todo-workflow](../todo-workflow/SKILL.md). Append the result of the last check to its `[x]` line in a phrase, move the file to `done/`, close the issue, and set the board to Done.
 
-갈래 단위 저장소면 같은 커밋에서 갈래 문서와 색인 줄도 지운다. 그다음 위 「정리」의 4~8을 한다.
+In a track-unit repository, delete the track document and the index line in the same commit as well. Then do steps 4–8 of "Cleanup" above.
 
-## 보고 형식
+## Report format
 
 ```
 #NNN : 제목
@@ -90,14 +90,14 @@ description: to-do 작업 덩어리(PR·병합·배포·날짜 확인)를 마치
 - 확인 줄 방법·기대값 · 이슈·보드 · 색인 줄 · 워크트리·로컬 브랜치 · 잡음 표시
 ```
 
-승인 대기면 「정리한 것」 대신 맨 끝에 따로 한 문단으로 승인 질문을 둔다. 병합 대기면 질문 없이 `단계: 병합 대기 — PR #N, 병합 세션 몫`으로 끝낸다. 병합 세션은 to-do 여러 개를 한 번에 보고한다 → [merge-pr](../merge-pr/SKILL.md)의 「보고 형식」.
+For 승인 대기, instead of 「정리한 것」 put the approval question in a separate paragraph at the very end. For 병합 대기, finish without a question, with `단계: 병합 대기 — PR #N, 병합 세션 몫`. The merge session reports several to-dos at once → "Report format" in [merge-pr](../merge-pr/SKILL.md).
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `todo` — to-do 디렉터리. 단계 판정의 입력이다.
-- `issues` · `board` — 정리할 때 맞출 미러.
-- `handoff` · `handoff-unit` — 정리할 때 맞출 handoff 자리.
-- `docs-branch` — to-do를 읽고 정리 커밋을 올릴 브랜치(기본 `main`).
-- `merge` — `batch`(기본)이면 병합 대기 단계를 쓰고, `direct`면 쓰지 않는다 → [merge-pr](../merge-pr/SKILL.md).
-- `ops` — 배포·공개 확인 방법. 「완료 기준」에 배포가 없는 프로젝트는 필요 없다.
-- 「완료 기준」 — AGENTS.md 「이 프로젝트만의 규칙」의 한 줄. 단계 판정의 기준이다.
+- `todo` — the to-do directory. The input for judging the stage.
+- `issues` · `board` — the mirrors to bring in line when cleaning up.
+- `handoff` · `handoff-unit` — the handoff location to bring in line when cleaning up.
+- `docs-branch` — the branch to read to-dos from and push cleanup commits to (default `main`).
+- `merge` — with `batch` (default) the 병합 대기 stage is used; with `direct` it is not → [merge-pr](../merge-pr/SKILL.md).
+- `ops` — how to check the deploy and public availability. Not needed in a project whose 「완료 기준」 has no deploy.
+- 「완료 기준」 — one line in 「이 프로젝트만의 규칙」 of AGENTS.md. The basis for judging the stage.
