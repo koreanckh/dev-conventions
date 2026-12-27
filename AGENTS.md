@@ -41,7 +41,7 @@ bootstrap.sh   PC마다 1회. 전역 설치 — `--dry-run`/`--check`/`--copy`/`
 
 ## 새 규칙 추가하기 (이 순서 그대로)
 
-1. **어느 층인지 먼저 판정한다**(설계 §4 Q2). 어기면 사고다 → `global/enforcement/`. 매 작업에 적용되고 잊으면 안 지켜진다 → `global/always-on.md`(15줄 예산 안일 때만). 특정 상황에서만 필요하거나 30줄이 넘는 절차다 → skill.
+1. **어느 층인지 먼저 판정한다**(설계 §4 Q2). 어기면 사고다 → `global/enforcement/`. 매 작업에 적용되고 잊으면 안 지켜진다 → `global/always-on.md`(15줄 예산 안일 때만). 특정 상황에서만 필요하거나 30줄이 넘는 절차다 → skill. 코드 설계 원칙이면 새 skill을 만들지 말고 `global/skills/dev-principles/`에 파일 하나로 더하고, 그 `SKILL.md`의 표와 `description`에 여는 때를 한 줄씩 더한다(2026-12-27 — 수집 코드에만 필요한 원칙을 always-on에 넣었다가 모든 세션이 읽게 돼 옮겼다).
 2. **맨땅에서 쓰지 말 것.** `cp global/skills/SKILL.template.md global/skills/<이름>/SKILL.md`로 시작한다. frontmatter(`name`·`description`)·섹션 순서·맨 아래 "필요한 프로젝트 파라미터"를 유지한다.
 3. `description`은 목차가 아니라 **트리거**다. "…할 때" 형태로, 에이전트가 그 한 줄만 보고 열지 말지 정할 수 있게 쓴다.
 4. 문체/깊이 레퍼런스: `global/skills/todo-workflow/SKILL.md`, `global/skills/coding-conventions/SKILL.md`.
