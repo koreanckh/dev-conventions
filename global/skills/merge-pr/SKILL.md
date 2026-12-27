@@ -128,6 +128,7 @@ to-do #NNN
 
 - CI가 push 뒤에 같은 검사를 또 돌려 사용 시간이 아까우면, 로컬 검사가 통과한 커밋에 기록(커밋 상태)을 달고 CI가 기록이 있을 때만 건너뛰게 할 수 있다(nowhere 결정 037). 기록이 없으면 전부 검사하게 둔다. 로컬만 믿고 CI 검사를 없애지 않는다.
 - 오래된 PR은 기본 브랜치와 멀어진다. 이틀 넘게 대기한 PR은 묶음 추천 때 먼저 올린다.
+- `gh pr edit`가 `--project` 없이도 `Projects (classic) is being deprecated`로 실패하는 gh 버전이 있다(gh 2.45.0, Ubuntu 패키지 — nowhere, 2026-12-14). PR 본문은 `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@<파일>`로 고친다. `gh issue edit`는 된다.
 
 ## 필요한 프로젝트 파라미터
 

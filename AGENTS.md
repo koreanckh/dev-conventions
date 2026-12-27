@@ -37,7 +37,7 @@ bootstrap.sh   PC마다 1회. 전역 설치 — `--dry-run`/`--check`/`--copy`/`
 - `project/*.template.md`(문서 골격)은 채워진 결과물만 대상 repo에 남긴다. 템플릿 파일 자체는 복사하지 않는다.
 - 전역 설정 파일(`~/.claude/settings.json` 등)을 직접 고치지 않는다. 원본을 고치고 재설치한다.
 
-규칙 일괄 추가는 `/import-conventions`, 대상 프로젝트 적용은 `/apply-conventions`(단계 5에서 스캐폴딩으로 재작성 예정). 규칙을 새로 정의할 땐 아래 체크리스트.
+규칙 일괄 추가는 `/import-conventions`, 대상 프로젝트 적용은 `/apply-conventions`. 규칙을 새로 정의할 땐 아래 체크리스트.
 
 ## 새 규칙 추가하기 (이 순서 그대로)
 
