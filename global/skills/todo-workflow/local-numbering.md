@@ -19,4 +19,4 @@
      | sed -n 's#.*/\([0-9][0-9]*\)-[^/]*\.md$#\1#p' | sort | uniq -d   # 출력이 있으면 겹친 번호
    ```
 
-여러 세션이 같은 clone을 쓰면 그 체크아웃에서 커밋·rebase하지 않는다 → [작업 인계](../handoff/docs-branch-edit.md)의 "`docs-branch` 문서를 어디서 고치나"(세션 전용 워크트리). 위 명령은 그 워크트리에서도 그대로 돈다(`main`은 공용 clone의 로컬 브랜치를 가리킨다).
+여러 세션이 같은 clone을 쓰면 그 체크아웃에서 커밋·rebase하지 않는다 → [작업 인계 — `docs-branch` 문서를 어디서 고치나](../handoff/docs-branch-edit.md)(세션 전용 워크트리). 위 명령은 그 워크트리에서도 그대로 돈다(`main`은 공용 clone의 로컬 브랜치를 가리킨다).

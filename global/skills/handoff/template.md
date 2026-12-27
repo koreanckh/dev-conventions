@@ -1,9 +1,9 @@
-# handoff 파일 템플릿
+# Handoff file template
 
-[작업 인계](SKILL.md)의 보조 파일 — handoff를 쓰거나 갱신할 때 연다.
+Companion to [handoff](SKILL.md) — open it when writing or updating a handoff.
 
 
-**이 파일의 골격이 정본이다.** 전역 설치가 없는 환경에서도 프로젝트 AGENTS.md의 `handoff` 줄만 보고 파일을 쓸 수 있어야 하므로, 여기 골격을 그대로 쓴다. 복사해 쓸 실파일은 dev-conventions `project/handoff.template.md`(같은 내용 — 한쪽을 고치면 다른 쪽도 맞춘다)이고, 템플릿 파일 자체는 `handoff` 디렉터리에 두지 않는다.
+**The skeleton in this file is authoritative.** It must be possible to write the file from the project AGENTS.md `handoff` line alone, even where the global install is absent, so use the skeleton exactly as is, headings in Korean. The real file to copy is dev-conventions `project/handoff.template.md` (same content — when you change one, change the other); do not keep the template file itself in the `handoff` directory.
 
 ```markdown
 # Handoff: <브랜치명>
@@ -34,12 +34,12 @@
 <필요한 .env 키 이름·포트·띄울 컨테이너. 값은 절대 적지 않는다.>
 ```
 
-`이미 해봤고 안 된 것`이 이 문서의 실질적 최대 가치다. 다음 손이 같은 삽질을 반복하지 않게 하는 유일한 장치이고, 커밋이나 이슈엔 남지 않는 정보다.
+`이미 해봤고 안 된 것` is the real, greatest value of this document. It is the only thing that keeps the next hand from repeating the same dead ends, and the information survives in neither commits nor issues.
 
-**완성 조건** — 아래를 만족하지 않으면 인계했다고 하지 않는다.
+**Completion conditions** — do not claim you handed off unless all of these hold.
 
-- 한 화면(≈50줄) 이내
-- `<...>`, `TODO:` 같은 플레이스홀더가 남아있지 않음
-- secret 없음
-- 파일 내용 붙여넣기 없음(경로:라인으로)
-- `다음 한 수`가 비어있지 않음
+- Within one screen (≈50 lines)
+- No placeholders such as `<...>` or `TODO:` left
+- No secrets
+- No pasted file contents (use path:line)
+- `다음 한 수` is not empty

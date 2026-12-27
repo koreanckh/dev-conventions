@@ -1,21 +1,21 @@
-# 갈래 단위로 쓸 때 (`handoff-unit: todo`)
+# Track units (`handoff-unit: todo`)
 
-[작업 인계](SKILL.md)의 보조 파일 — `handoff-unit: todo`인 저장소에서 handoff를 읽거나 쓰기 전에 연다.
+Companion to [handoff](SKILL.md) — open it before reading or writing a handoff in a repository with `handoff-unit: todo`.
 
 
-기본형은 "병합하면 지운다"에 기대는데, **`main` 직접 커밋이 대부분이라 병합 시점이 없거나, 한 갈래가 여러 브랜치·여러 주에 걸치고 갈래 여럿이 동시에 사는** 저장소에선 그 시점이 오지 않는다. 그때만 단위를 to-do 갈래로 바꾸고, 이유를 `decisions`에 남긴다.
+The default form relies on "delete when merged", but that moment never comes in repositories where **most work is committed directly to `main` so there is no merge point, or where one track spans several branches and weeks while several tracks live at once**. Only then change the unit to the to-do track, and record the reason in `decisions`.
 
-- **파일 둘.** `<handoff>/handoff.md`는 **색인**(≈30줄) — 열린 갈래마다 한 줄(to-do · 상태 한 구절 · 다음 한 수 · 갈래 문서). `<handoff>/handoff-<todo번호>.md`는 **갈래 문서**(≈80줄, [template.md](template.md) 그대로, 헤더의 `브랜치`는 그 갈래의 현재 브랜치). 2~3세션을 안 넘길 갈래는 색인 한 줄로 충분하다.
-- **동시에 도는 하위 갈래는 색인 줄을 나눈다.** 잡음 표시는 줄마다 하나라, 한 줄에 병렬 갈래 둘을 두면 어느 세션도 표시를 찍지 못한다. 줄마다 따로 찍는다 — 갈래 문서에 적은 「실행 중」은 다른 세션이 표시를 찾는 자리가 아니라 표시로 치지 않는다(nowhere #176, 2026-12-11).
-- **색인엔 이력·수치·운영 상태를 쓰지 않는다.** 「지금 운영 중인 sha」처럼 금방 낡는 값은 적지 말고 **확인 명령**만 둔다. 예외는 시각으로 만료되는 잡음 표시 하나다(→ 본문 원칙).
-- **수치·관측·배포 기록은 to-do에만 쓴다.** 갈래 문서는 그 절을 경로로 가리킨다.
-- **지우는 시점은 병합이 아니라 to-do가 닫힐 때다.** to-do를 `done/`으로 옮기는 같은 커밋에서 갈래 문서와 색인 줄을 지운다. 「닫힘 표시를 달고 남기기」는 하지 않는다 — 정본은 `done/`의 to-do이고 옛 내용은 `git log -p`로 남는다. 갈래 문서 하나를 여러 to-do가 가리키면(`/kickoff` 묶음) 그중 하나가 닫힐 때는 지우지 않는다. 남은 to-do 번호로 옮기고(`git mv`) 색인 줄을 고친 뒤, 마지막 to-do가 닫힐 때 지운다.
-- 덮어쓰기 · 대화에만 있는 것만 · secret 금지 · `docs-branch` 직행은 기본형과 같다.
+- **Two files.** `<handoff>/handoff.md` is the **index** (≈30 lines) — one line per open track (to-do, status in a phrase, next move, track document). `<handoff>/handoff-<todo번호>.md` is the **track document** (≈80 lines, exactly [template.md](template.md); `브랜치` in the header is the track's current branch). A track that will not outlive 2–3 sessions needs only its index line.
+- **Split index lines for sub-tracks that run at the same time.** There is one claim mark per line, so with two parallel tracks on one line neither session can mark. Mark each line separately — "running" written in the track document does not count as a mark, because other sessions do not look for marks there (nowhere #176, 2026-12-11).
+- **Do not write history, figures, or production state in the index.** Do not record quickly-stale values such as "the sha now in production"; keep only **the command to check it**. The one exception is the claim mark, which expires by time (→ the principles in the main file).
+- **Figures, observations, and deploy records go only into the to-do.** The track document points to that section by path.
+- **Delete when the to-do closes, not on merge.** In the same commit that moves the to-do to `done/`, delete the track document and the index line. Do not "keep it with a closed mark" — the authoritative copy is the to-do in `done/`, and old content remains in `git log -p`. When several to-dos point to one track document (a `/kickoff` bundle), do not delete it when one of them closes. Move it to a remaining to-do's number (`git mv`), fix the index lines, and delete it when the last to-do closes.
+- Overwriting, conversation-only content, no secrets, and going straight to `docs-branch` are the same as in the default form.
 
-## 실패 모드 — handoff가 기록 저장소가 된다
+## Failure mode — the handoff becomes a record store
 
-삭제 시점이 없어지면 handoff는 **세션 일지**(세션마다 맨 위에 「▶ 날짜」 절을 더함 = 사실상 append) · **관측 기록**(밤마다의 수치) · **운영 상태판·교훈집**을 겸하며 커진다. 그러다 **정본이 뒤집힌다** — to-do에 없고 handoff에만 있는 기록이 생긴다.
+Once there is no deletion point, the handoff grows by doubling as a **session journal** (each session adds a 「▶ 날짜」 section at the top = effectively append), an **observation log** (nightly figures), and a **production status board and lessons collection**. Then **the authoritative copy flips** — records appear that exist only in the handoff and not in the to-do.
 
-- 신호: 갈래 문서가 80줄·색인이 30줄을 넘는다 · 같은 문서 안에서 「지금」이 서로 다르다 · 제목에 날짜가 붙은 절이 쌓인다 · 수치가 to-do와 handoff 양쪽에 있다 · `done/`으로 간 to-do의 handoff 파일이 남아 있다.
-- 실측(nowhere, 2026-10-02): 통합본 1,311줄. 운영 sha와 갈래 상태가 실제와 달랐고, 운영 기록 일부가 handoff에만 있었다. 「끝나도 지우지 않는다」는 프로젝트 예외 하나가 원인이었다.
-- 고치는 순서: handoff에만 있는 수치·결정을 to-do로 옮긴다 → 재사용할 함정을 프로젝트 문서(함정 목록 등)나 inbox 후보로 옮긴다 → 색인·갈래 문서를 덮어쓴다 → 닫힌 갈래 파일을 지운다.
+- Signals: the track document exceeds 80 lines or the index 30 · "now" differs within the same document · dated sections pile up · figures are in both the to-do and the handoff · a handoff file remains for a to-do that went to `done/`.
+- Measured (nowhere, 2026-10-02): a merged file of 1,311 lines. The production sha and track states differed from reality, and some production records existed only in the handoff. The cause was a single project exception: "do not delete even when finished".
+- Order of repair: move figures and decisions that exist only in the handoff into to-dos → move reusable pitfalls into project documents (pitfall list etc.) or inbox candidates → overwrite the index and track documents → delete files of closed tracks.

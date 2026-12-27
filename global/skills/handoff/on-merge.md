@@ -1,15 +1,15 @@
-# 병합할 때 — handoff를 지우고 남은 일을 to-do로 받는다
+# On merge — delete the handoff and move leftovers into to-dos
 
-[작업 인계](SKILL.md)의 보조 파일이다.
+Companion to [handoff](SKILL.md).
 
-병합은 병합 세션이 한다(`merge: direct`면 작업 세션) → [merge-pr](../merge-pr/SKILL.md). 병합 뒤 그 to-do가 어느 단계인지(승인 대기·추적·닫기) 판정하고 정리하는 순서는 [todo-stage](../todo-stage/SKILL.md)다. 아래는 handoff 쪽 할 일이다.
+The merge session does the merging (with `merge: direct`, the work session) → [merge-pr](../merge-pr/SKILL.md). The order for judging which stage the to-do is in after the merge (승인 대기·추적·닫기) and cleaning up is in [todo-stage](../todo-stage/SKILL.md). Below is the handoff side.
 
-1. 병합 직후 **`docs-branch`에서** `docs/handoff/<브랜치명>.md`를 지우고 push한다(`git rm`). 브랜치 PR에 섞지 않는다 — 그 파일은 브랜치에 없다.
-2. to-do 상태를 갱신한다(md → Issue → Project) → [TODO 관리](../todo-workflow/SKILL.md). 완료 기준이 병합이면 완료로, 병합 뒤 단계(배포·운영 확인)가 남았으면 `진행`으로 두고 아래 4번.
-3. **재사용할 교훈이 있었나 한 번 묻는다.** `이미 해봤고 안 된 것`과 `대화에서만 나온 결정`을 다시 읽고, 다른 프로젝트에서도 참일 것 하나라도 있으면 `dev-conventions/inbox/`에 후보로 남긴다(한 문단이면 된다 — 무엇을 관찰했고 왜 재사용 가능한지). 여기가 그 교훈이 사라지기 직전 마지막 지점이다.
-   - **전역 규칙을 직접 고치지 않는다.** 제안만 하고 심사는 사람이 한다.
-   - 이 프로젝트에서만 참이면 후보가 아니라 `decisions`나 프로젝트 문서로 간다. 결정이 아니라 「밟은 함정」이면 한 줄씩 모은 프로젝트 함정 목록(예: `docs/conventions/known-pitfalls.md`)이 자리다 — handoff에 「오늘 배운 함정」 절로 쌓아 두지 않는다.
-   - 관찰된 실패가 없는 일반론이면 아무것도 남기지 않는다 — 그런 문서는 토큰만 쓴다.
-4. 남은 이야기가 있으면 handoff에 남기지 말고 **to-do로 받는다.** handoff는 브랜치와 함께 사라지는 문서다.
-   - **병합 뒤에도 세션을 넘기는 완료 단계**(배포 → 운영 확인, 「오늘 밤 스케줄러 실행 확인」 같은 것)는 그 to-do의 `손봐야 할 곳`에 **확인 방법까지** `- [ ] **확인 YYYY-MM-DD** <무엇> — <방법>` 형식으로 적는다. `상태: 진행`이라 다음 세션이 시작할 때 훑는 목록에 뜬다. 인계가 가장 필요한 병합 뒤에 handoff는 이미 지워져 있다(ness #186, 2026-12-01).
-   - 이 브랜치 범위 밖의 이야기는 **새 to-do로 등록**한다.
+1. Right after the merge, **on `docs-branch`**, delete `docs/handoff/<브랜치명>.md` and push (`git rm`). Do not mix it into the branch PR — the file is not in the branch.
+2. Update the to-do status (md → Issue → Project) → [todo-workflow](../todo-workflow/SKILL.md). If the completion criterion is the merge, mark it complete; if post-merge steps (deploy, production checks) remain, leave it as `진행` and do step 4 below.
+3. **Ask once whether there was a reusable lesson.** Re-read `이미 해봤고 안 된 것` and `대화에서만 나온 결정`; if even one thing would also be true in other projects, leave it as a candidate in `dev-conventions/inbox/` (one paragraph is enough — what was observed and why it is reusable). This is the last point before that lesson disappears.
+   - **Do not edit the global rules directly.** Only propose; a person reviews.
+   - If it is true only in this project, it is not a candidate: it goes to `decisions` or a project document. If it is not a decision but a pitfall you hit, its place is the project's one-line-each pitfall list (e.g. `docs/conventions/known-pitfalls.md`) — do not pile it up in the handoff as a "pitfalls learned today" section.
+   - If it is a generality with no observed failure, leave nothing — such documents only burn tokens.
+4. If anything is left over, do not leave it in the handoff; **take it into a to-do.** The handoff is a document that disappears with the branch.
+   - **Completion steps that outlive the session even after the merge** (deploy → production check, things like "confirm tonight's scheduler run") go into that to-do's `손봐야 할 곳`, **including how to check**, in the format `- [ ] **확인 YYYY-MM-DD** <무엇> — <방법>`. Because it is `상태: 진행`, it shows up in the list the next session scans at start. After the merge, when a handoff is needed most, the handoff has already been deleted (ness #186, 2026-12-01).
+   - Anything outside this branch's scope is **registered as a new to-do**.
