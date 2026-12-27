@@ -21,7 +21,7 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
 - **사용자에게 보고할 때 번호만 쓰지 않는다.** to-do를 언급하는 답변은 맨 위에 `#007 : <제목>` 한 줄을 먼저 적고 본문으로 들어간다. 번호만 적힌 보고는 받는 사람이 파일이나 이슈를 열어야 무슨 일인지 안다. 여러 건이면 한 줄씩 나열한다.
 - **md 상태 갱신은 `docs-branch`에 직접 커밋하고, 작업 브랜치에서는 `todo` 디렉터리를 건드리지 않는다** — Issue·Project는 이미 브랜치 밖에 있어 md만 병합을 기다리면 세 곳이 어긋난다 → [작업 인계](../handoff/SKILL.md).
 - 최상위 `todo` 디렉터리엔 **남은 일만** 둔다. 완료되면 그 아래 `done/`으로 이동한다(날짜는 파일명이 아니라 파일 안에).
-- 예정에 없던 후속 작업이 생기면 그 자리에서 새 to-do(md + 이슈)로 남긴다. 만들거나 제안하기 전에 같은 일이 이미 있는지부터 찾는다(→ 아래 워크플로 0번).
+- 예정에 없던 후속 작업이 생기면 그 자리에서 새 to-do(md + 이슈)로 남긴다. 만들거나 제안하기 전에 같은 일이 이미 있는지부터 찾는다(→ 아래 「새 to-do를 만들거나 제안할 때」).
 - 매 작업마다 **md, Issue 본문/라벨/열림 상태, Project 소속/Status를 같은 턴에** 최신 상태로 유지한다. 잡음 표시만 예외다(→ 아래 "spec/plan 연계").
 - Issue 라벨과 Project의 `Status` 필드는 별개다. Auto-add는 Issue를 Project에 넣을 뿐 `status:*` 라벨을 `Todo / In Progress / Done`으로 자동 변환하지 않는다.
 - Issue repo와 Project owner/number/title은 `issues`·`board` 파라미터에 실제 값으로 적는다. 에이전트가 Project를 이름으로 추측하게 두지 않는다.
@@ -52,41 +52,11 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
   - **정하지 않아도 그 to-do가 끝나는 결정은 `(결정 · 선택)`으로 단다** — 본문이 선택 항목으로 적었거나 원인·목표 후보에서 내린 갈래의 결정이다. `(결정)`만 달면 next-work가 최우선 후보로 읽고 kickoff가 개발거리로 센다(nowhere #083 2026-12-18). 선택 결정은 `brief.py`가 결정 대기 맨 뒤에 `(선택)`으로 낸다.
 - to-do가 없는 결정(닫힌 to-do에서 남은 판단 등)은 handoff 색인의 표 밖에 `- 결정 대기: #NNN <정할 것>` 한 줄로 둔다. 정해지면 지우고, 할 일이 생기면 새 to-do로 만든다.
 
-## 워크플로 (순서 중요)
+## 새 to-do를 만들거나 제안할 때
 
-0. **같은 일이 이미 있는지 먼저 찾는다.** `todo` 디렉터리(`done/` 포함)와 열린 handoff 전부(색인·갈래 문서 — 결정 대기로 올려 둔 항목까지)에서 같은 문제를 grep한다. 열린 항목에 있으면 새로 만들지 않고 그 항목에 붙인다. `done/`에만 있으면 다시 열지 않고 새 to-do를 만들어 `참고`에 그 번호를 건다 — 닫힌 항목의 완료 기록은 그대로 둔다. 사용자에게 새 to-do를 제안하기 전에도 같다(nowhere, 2026-12-08 — 이미 handoff 색인에 결정 대기로 올라 있던 일을 새 to-do로 제안했다).
+**같은 일이 이미 있는지 먼저 찾는다.** `todo` 디렉터리(`done/` 포함)와 열린 handoff 전부(색인·갈래 문서 — 결정 대기로 올려 둔 항목까지)에서 같은 문제를 grep한다. 열린 항목에 있으면 새로 만들지 않고 그 항목에 붙인다. `done/`에만 있으면 다시 열지 않고 새 to-do를 만들어 `참고`에 그 번호를 건다 — 닫힌 항목의 완료 기록은 그대로 둔다. 사용자에게 새 to-do를 제안하기 전에도 같다(nowhere, 2026-12-08 — 이미 handoff 색인에 결정 대기로 올라 있던 일을 새 to-do로 제안했다).
 
-번호를 GitHub에서 받아와야 하므로 **이슈를 먼저 만든다.** 내용의 SSOT는 여전히 md이고, GitHub가 맡는 건 발번뿐이다. 아래 1~4는 **같은 턴에 끝낸다** — `draft-` 파일이 커밋에 남으면 안 된다.
-
-1. **초안 작성** — `docs/to-do/draft-<주제>.md`에 템플릿대로 내용을 채운다. 번호 자리(`#000`)와 `이슈:` 줄은 비워둔다.
-2. **이슈 생성 → 번호 획득 → Project에 넣기** — 제목엔 아직 번호를 넣지 않는다(번호를 모르는 상태다). `--project`는 쓰지 않고 만든 뒤 `item-add`로 넣는다(→ 아래 "매 작업에서 에이전트가 확인할 것").
-   ```sh
-   # Project 권한이 없으면 사람에게 먼저 받게 한다 → github-setup.md
-   URL=$(gh issue create --repo <owner/repo> \
-     --title "<제목>" \
-     --body-file docs/to-do/draft-<주제>.md \
-     --label "status:대기" --label "priority:<상|중|하>")
-   N=${URL##*/}                  # 이슈 번호 (예: 7)
-   NNN=$(printf '%03d' "$N")     # 파일·문서 표기 (예: 007)
-   ITEM=$(gh project item-add <project-number> --owner <project-owner> \
-     --url "$URL" --format json --jq .id)   # Status를 바꿀 때 이 id를 그대로 쓴다
-   ```
-3. **번호 확정** — 파일을 rename하고 md 안의 번호를 채운다.
-   ```sh
-   mv docs/to-do/draft-<주제>.md "docs/to-do/$NNN-<주제>.md"   # draft는 보통 아직 untracked라 git mv가 아니다
-   ```
-   - 제목: `# TODO #$NNN: <제목>`
-   - `번호:` `#$NNN`
-   - `이슈:` `[<owner/repo>#$N](https://github.com/<owner/repo>/issues/$N) (미러 / 이 파일이 SSOT)`
-4. **이슈에 반영** — 제목에 번호 접두사를 붙이고, 본문을 확정된 md로 덮어쓴다.
-   ```sh
-   gh issue edit "$N" --repo <owner/repo> --title "[ #$NNN ] <제목>"
-   { printf '> **SSOT:** `docs/to-do/%s-<주제>.md` (이 이슈는 미러)\n\n' "$NNN"; \
-     cat "docs/to-do/$NNN-<주제>.md"; } \
-     | gh issue edit "$N" --repo <owner/repo> --body-file -
-   ```
-
-**`todo-numbering: local`이면 번호를 잡기 전에 [local-numbering.md](local-numbering.md)를 연다** — 위 2~4번의 「GitHub가 준 번호」 자리가 바뀐다.
+만들기로 했으면 [create.md](create.md)를 연다 — 초안 → 이슈 발행 → 번호 확정 → 이슈 반영 순서와 `gh` 명령이 있다. 번호는 직접 찍지 않는다.
 
 ## 상태 전환 (항상 md → Issue → Project 순서)
 
@@ -122,7 +92,6 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
 
 ### 매 작업에서 에이전트가 확인할 것
 
-- Issue를 만든 직후 `gh project item-add`로 Project 소속을 보장한다(위 워크플로 2번). Auto-add는 안전망이다. `gh issue create --project`는 gh가 Projects(classic)까지 조회하다 폐지 오류(`Projects (classic) is being deprecated`)로 **이슈 생성 자체가 실패하는** 버전이 있다(gh 2.45.0, Ubuntu 패키지 — money-fab, 2026-10-29). 두 단계 방식은 버전과 무관하게 된다.
 - `대기 → 진행`처럼 Issue가 열린 채 상태만 바뀌는 경우 Project `Status`도 명시적으로 `In Progress`로 바꾼다. Issue 라벨 변경만으로 보드 컬럼이 이동했다고 가정하지 않는다.
 - 완료/재오픈은 Project 기본 workflow 결과까지 확인한다.
 - Project/필드 ID가 필요한 CLI 작업은 다음 조회 결과로 `gh project item-edit` 인자를 채운다(방금 `item-add`한 항목이면 그 `id`를 `--id`에 바로 쓴다 — `item-list`로 다시 찾지 않는다):
@@ -137,7 +106,6 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
 
 ## 주의
 
-- **이슈를 못 만들면 번호도 없다.** `gh`가 실패하거나 오프라인이면 `draft-<주제>.md`로 남기고, 번호를 임의로 찍지 않는다. 이 상태로 손을 떼야 하면 draft 경로와 미발행 사실을 보고한다(브랜치 작업이면 handoff의 `다음 한 수`에).
 - `gh project` 또는 `--project`가 `not found`, `Resource not accessible`로 실패하면 프로젝트가 없다고 단정하지 말고, 사람에게 권한 받기([github-setup.md](github-setup.md))를 요청한 뒤 재시도한다. 에이전트가 대화창에서 대신 실행하지 않는다.
 - gh 토큰이 **Issues/Projects 전용 fine-grained PAT**면 코드(Contents) API는 접근 불가하다. 코드 변경은 기존 SSH/git 경로로만.
 - Project 권한이나 UI 설정 때문에 세 곳을 모두 갱신하지 못했으면 정확한 실패 명령/대상을 보고하고 동기화 완료라고 말하지 않는다.
