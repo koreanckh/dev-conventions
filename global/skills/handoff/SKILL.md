@@ -10,7 +10,7 @@ Rules for letting the next hand pick work up immediately, without re-excavating 
 ## Principles
 
 - **Handoff unit = merge unit = one branch = one handoff file.** The path is `<브랜치명>.md` in the `handoff` directory, with `/` in the branch name replaced by `-` (`todo/003-foo` → `docs/handoff/todo-003-foo.md`). This is the same unit worktrees attach to → "Work isolation" in [agent-workflow](../agent-workflow/SKILL.md). Repositories with no merge point may use the to-do track as the unit (`handoff-unit: todo` → [todo-unit.md](todo-unit.md)). **Only the unit changes; every other principle stays the same.**
-- **Overwrite, never append.** The file only ever holds the current state. For history, use `git log -p docs/handoff/<파일>.md`. On every update, delete dead branches and stale information.
+- **Overwrite, never append.** The file only ever holds the current state. For history, use `git log -p docs/handoff/<파일>.md`. On every update, delete abandoned lines of work and stale information from the file.
 - **Keep it within one screen (≈50 lines).** Compress when it goes over. A long handoff drifts into a copy of the transcript, which is the most common failure mode of this pattern.
 - **Do not write what another document already holds; reference it by path.** Do not copy anything from to-dos, spec/plan, issues, or commit messages. A handoff holds **what exists only in the conversation** — why this direction, approaches already tried that failed, open questions, the next move. Do not paste file contents; point with `경로:라인`.
 - **The to-do is still the SSOT for status.** Judge "is it done or not" from the `todo` directory → [todo-workflow](../todo-workflow/SKILL.md). The handoff is a volatile layer holding only "how far it got and what the next hand does".
@@ -54,7 +54,7 @@ There are four triggers.
 3. When context is nearly exhausted → full update **before** you lose the ability to write it.
 4. Session end, change of location, handoff → full update + commit/push (→ [leave.md](leave.md)).
 
-1 and 2 are one-line additions: they cost nothing, and a miss cannot be recovered. 3 and 4 are when you rewrite the whole file; prune dead branches then and bring it back within one screen.
+1 and 2 are one-line additions: they cost nothing, and a miss cannot be recovered. 3 and 4 are when you rewrite the whole file; cut the abandoned lines of work out of the file then and bring it back within one screen.
 
 ## Which file to open
 

@@ -1,6 +1,6 @@
 ---
 name: harness-engineering
-description: When creating or changing .claude/, .codex/, hooks, permissions, skills, or subagents, or when about to add an "every time / never" kind of rule to an instruction file
+description: When creating or changing .claude/, .codex/, hooks, permissions, skills, or subagents, or when about to add an "every time / never" (매번/절대) kind of rule to an instruction file
 ---
 
 # Harness settings

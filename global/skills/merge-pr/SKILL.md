@@ -37,7 +37,7 @@ to-do #NNN
 ```
 
 - Write `PR [#N](<url>) 병합 대기` in the to-do's status line → [todo-workflow](../todo-workflow/SKILL.md). **This mark means "this PR is finished".** If you are still fixing it, do not write it, or keep the PR as a draft.
-- For follow-up work that relies on an unmerged PR, ask for that PR to be merged first. If it is urgent, branch from the earlier branch and write it under "PRs that must be merged first" in the body.
+- For follow-up work that relies on an unmerged PR, ask for that PR to be merged first. If it is urgent, branch from the earlier branch and write 「먼저 병합돼야 하는 PR #N」 under 「병합·배포 때 할 일」 in the body.
 
 ## Merge order
 
@@ -51,7 +51,7 @@ to-do #NNN
    - Conversely, also report to-dos that are `병합 대기` but have no open PR.
 2. **Show the list, recommend one batch, and stop until the user chooses.** The format of the table and the selection window is in "PR list and selection window" below. Before getting an answer, create neither a worktree nor a `merge/*` branch. Ask even if there is only one candidate. If the initial request contained PR numbers, that is the choice, so just show the table and continue.
    - Recommend 2–3. Bundle more and it is hard to find the cause when it breaks.
-   - Merge DB structure changes and changes that are hard to revert alone.
+   - A PR with a DB structure change or a change that is hard to revert is merged on its own, never in a batch with other PRs.
    - Put in urgent ones, and those other PRs are waiting for, first.
    - Check for conflicts before combining: `git merge-tree --write-tree origin/<base> origin/<브랜치>` (does not touch the working tree). Run it between candidates too, with the two branches.
    - What the user chose takes precedence over the recommendation. If it involves a held PR, one without the mark, a DB change, or a PR that must be merged first, say so in one line. If the PR that must be merged first is missing, ask whether to include it.
@@ -69,7 +69,7 @@ to-do #NNN
 5. **Get approval and push once.** When asking, show the PRs that went in, together with those that were chosen but left out and why. Push the commit you checked as it is: `git push origin <sha>:<base>`.
    - If it is rejected, the default branch has moved ahead. Neither rebase nor force — a rebase flattens the merge commits. Redo step 3 from the latest default branch. If only documents changed in the meantime you need not run the checks again; if code changed, run them again.
 6. **Confirm the merge and the build.** For each PR check that `gh pr view <N> --json state` is `MERGED`, and that the build of the pushed commit succeeded.
-7. **Get approval and deploy** (`ops` · → [deployment](../deployment/SKILL.md)). When asking, show not only this batch but **everything that has accumulated since the last deploy**, and each PR's "what to do at deploy".
+7. **Get approval and deploy** (`ops` · → [deployment](../deployment/SKILL.md)). When asking, show not only this batch but **everything that has accumulated since the last deploy**, and each PR's 「병합·배포 때 할 일」.
 8. **Judge the stage of each to-do and clean up** → [todo-stage](../todo-stage/SKILL.md). Change the `병합 대기` mark to `PR #N 병합 MM/DD` and bring the handoff in line. If the status line has `묶음 #NNN` (the `/kickoff` bundle mark) and this PR is the bundle PR, remove that mark too — keep it if the first line of the PR body is 「DB 변경, 묶음 PR보다 먼저」 → [handoff — on merge](../handoff/on-merge.md). Delete the `merge/*` branch both locally and on the remote — if it remains, the next merge session stops.
 
 ## PR list and selection window
