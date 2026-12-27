@@ -25,7 +25,7 @@
 - **handoff의 `다음 한 수`를 「`/kickoff #NNN`으로 이어 간다 — <단계>」로 시작한다.** Claude Code에서 kickoff는 `/kickoff`로만 열린다. 이 줄이 없으면 다음 세션은 kickoff 절차를 모른 채 todo-stage대로 대표 하나만 정리한다. 그러면 넣은 to-do는 PR 본문과 `병합 대기`에서 빠진다.
 - 계획을 커밋·push한다. 승인 전이면 `승인: 아직`을 그대로 둔다.
 - **병렬 중이면 합치지 않은 워커 브랜치도 push한다**(`git push -u origin todo/NNN-<slug>--t1`). handoff에는 워커 브랜치마다 상태(합침 · 도는 중 · 멈춤과 이유)를 적는다. 임시 폴더의 워크트리는 다음 세션에 없을 수 있다.
-- 나머지는 [작업 인계](../handoff/SKILL.md)의 「떠날 때」 그대로다.
+- 나머지는 [작업 인계 — 떠날 때](../handoff/leave.md) 그대로다.
 
 ## 묶음에서 빼기 · 그만두기
 

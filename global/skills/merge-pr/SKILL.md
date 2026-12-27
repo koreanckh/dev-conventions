@@ -70,7 +70,7 @@ to-do #NNN
    - 거절되면 기본 브랜치가 앞서간 것이다. rebase도 force도 하지 않는다 — rebase는 병합 커밋을 편다. 최신 기본 브랜치에서 3번을 다시 한다. 그사이 문서만 바뀌었으면 검사를 다시 돌리지 않아도 되고, 코드가 바뀌었으면 다시 돌린다.
 6. **병합과 빌드를 확인한다.** PR마다 `gh pr view <N> --json state`가 `MERGED`인지, 올린 커밋의 빌드가 성공했는지 본다.
 7. **승인을 받고 배포한다**(`ops` · → [배포](../deployment/SKILL.md)). 물을 때 이번 묶음뿐 아니라 **지난 배포 뒤 쌓인 변경 전부**와 PR마다의 「배포 때 할 일」을 함께 보인다.
-8. **to-do마다 단계를 판정하고 정리한다** → [todo-stage](../todo-stage/SKILL.md). `병합 대기` 표시를 `PR #N 병합 MM/DD`로 바꾸고, handoff를 맞춘다. 상태 줄에 `묶음 #NNN`(`/kickoff` 묶음 표시)이 있고 이 PR이 묶음 PR이면 그 표시도 뗀다 — 본문 첫 줄이 「DB 변경, 묶음 PR보다 먼저」인 PR이면 남긴다 → [작업 인계](../handoff/SKILL.md)의 「병합할 때」. `merge/*` 브랜치는 로컬·원격 모두 지운다 — 남으면 다음 병합 세션이 멈춘다.
+8. **to-do마다 단계를 판정하고 정리한다** → [todo-stage](../todo-stage/SKILL.md). `병합 대기` 표시를 `PR #N 병합 MM/DD`로 바꾸고, handoff를 맞춘다. 상태 줄에 `묶음 #NNN`(`/kickoff` 묶음 표시)이 있고 이 PR이 묶음 PR이면 그 표시도 뗀다 — 본문 첫 줄이 「DB 변경, 묶음 PR보다 먼저」인 PR이면 남긴다 → [작업 인계 — 병합할 때](../handoff/on-merge.md). `merge/*` 브랜치는 로컬·원격 모두 지운다 — 남으면 다음 병합 세션이 멈춘다.
 
 ## PR 목록과 선택 창
 
@@ -128,6 +128,7 @@ to-do #NNN
 
 - CI가 push 뒤에 같은 검사를 또 돌려 사용 시간이 아까우면, 로컬 검사가 통과한 커밋에 기록(커밋 상태)을 달고 CI가 기록이 있을 때만 건너뛰게 할 수 있다(nowhere 결정 037). 기록이 없으면 전부 검사하게 둔다. 로컬만 믿고 CI 검사를 없애지 않는다.
 - 오래된 PR은 기본 브랜치와 멀어진다. 이틀 넘게 대기한 PR은 묶음 추천 때 먼저 올린다.
+- `gh pr edit`가 `--project` 없이도 `Projects (classic) is being deprecated`로 실패하는 gh 버전이 있다(gh 2.45.0, Ubuntu 패키지 — nowhere, 2026-12-14). PR 본문은 `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@<파일>`로 고친다. `gh issue edit`는 된다.
 
 ## 필요한 프로젝트 파라미터
 
