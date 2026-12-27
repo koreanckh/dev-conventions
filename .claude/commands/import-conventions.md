@@ -21,7 +21,7 @@ description: inbox/의 원자료를 분석해 이 repo 규칙 문서로 정규�
 4. **값/설정 분리** — config 같은 실값은 산문 말고 실파일로(스택 config는 `project/stacks/<이름>/`, 권한·hook은 `global/enforcement/`). 원자료가 실제 config면 byte-identical 스냅샷 + 폴더 `README.md`(출처·기준 날짜/버전).
    - 프로젝트마다 달라지는 값은 **파라미터 이름으로 참조**하고, 새 키면 `project/AGENTS.template.md`를 같은 커밋에서 고친다.
 5. **패턴 준수** — 각 문서: frontmatter(`name`·`description`은 "언제 읽어라" 트리거) + 템플릿 섹션 순서 + 맨 아래 "필요한 프로젝트 파라미터".
-6. **인덱스 갱신** — `README.md` "규칙 목록" 표에 행 추가/수정. 별도 포인터 목록은 없다 — skill의 `description`이 인덱스다.
+6. **인덱스 갱신** — skill을 새로 만들었거나 다루는 범위가 바뀌었을 때만 `README.md` "규칙 목록" 표에 한 줄을 더하거나 고친다. 규칙 한 줄을 고친 것은 표에 적지 않는다. 별도 포인터 목록은 없다 — skill의 `description`이 인덱스다.
 7. **원자료 정리** — 처리한 파일을 `inbox/processed/<YYYY-MM-DD>/`로 이동한다(삭제 금지).
 8. **리포트** — 신규 생성 / 갱신 / 사용자 판단이 필요한 충돌을 목록으로 요약.
 
