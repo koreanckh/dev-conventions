@@ -88,7 +88,7 @@ handoff는 **작업의 기준 문서가 아니다.** 무엇을 할지·어디까
 
 - `docs-branch` — handoff를 직접 커밋할 브랜치(기본 `main`). 통합 브랜치가 `dev`인 프로젝트는 `dev`. main이 보호돼 직접 push가 막히는 저장소만 `docs-branch: branch`로 선언하고 이유를 `decisions`에 남긴다 — 그 경우에만 옛 방식대로 작업 브랜치에 싣는다.
 - `handoff` — handoff 문서 디렉터리(기본 `docs/handoff/`). 이 문서의 모든 `docs/handoff/<브랜치명>.md`는 이 파라미터 + `<브랜치명>.md`로 읽는다.
-- `handoff-unit` — 인계 단위. `branch`(기본 · 생략 가능)면 브랜치당 1개 · 병합 시 삭제, `todo`면 색인 `handoff.md` + `handoff-<todo번호>.md` · to-do가 닫힐 때 삭제(→ "갈래 단위로 쓸 때"). `todo`는 이유를 `decisions`에 남긴다.
+- `handoff-unit` — 인계 단위. `branch`(기본 · 생략 가능)면 브랜치당 1개 · 병합 시 삭제, `todo`면 색인 `handoff.md` + `handoff-<todo번호>.md` · to-do가 닫힐 때 삭제(→ [todo-unit.md](todo-unit.md)). `todo`는 이유를 `decisions`에 남긴다.
 - `todo` — 상태 SSOT 경로. "됐나 안 됐나"는 handoff가 아니라 여기서 판단한다.
 - `verify` — `검증 상태` 줄에 적고, 도착할 때 다시 돌릴 명령.
 - 빈 디렉터리는 git이 추적하지 않는다. `handoff` 디렉터리는 첫 문서를 쓸 때 생기므로 미리 만들 이유가 없다.
