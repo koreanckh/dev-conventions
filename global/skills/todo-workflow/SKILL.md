@@ -3,33 +3,33 @@ name: todo-workflow
 description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 상태를 바꿀 때, 해결이 아니라 날짜가 되면 확인하거나 지켜볼 일(관찰)을 남길 때, 또는 무거운 항목을 spec/plan으로 올릴지 판단할 때
 ---
 
-# TODO 관리 워크플로
+# TODO management workflow
 
-`todo` 파라미터 디렉터리의 md 파일(SSOT) + GitHub Issues(미러) + Projects 보드로 to-do/백로그를 관리하는 규칙. **번호는 GitHub 이슈 번호를 그대로 쓴다**(3자리 zero-pad: 이슈 `#7` → `#007`). 한 항목에 번호가 두 개 존재하지 않게 하려는 것이다.
-에이전트는 TODO 작업을 수행하는 같은 흐름에서 **md → Issue → Project** 순서로 세 곳을 함께 갱신한다.
-프로젝트마다 달라지는 값(`issues`·`board`·`todo`)은 맨 아래 "필요한 프로젝트 파라미터"에서 읽는다. 아래 예시의 `docs/to-do/`는 `todo`의 기본값이고, `<owner/repo>`는 `issues`의 값이다.
+Rules for managing to-dos/backlog with md files in the `todo` parameter directory (SSOT) + GitHub Issues (mirror) + a Projects board. **The number is the GitHub issue number itself** (3-digit zero-pad: issue `#7` → `#007`), so that one item never has two numbers.
+In the same flow as the TODO work, the agent updates all three places in the order **md → Issue → Project**.
+Values that differ per project (`issues`·`board`·`todo`) come from "Required project parameters" at the bottom. `docs/to-do/` in the examples below is the default value of `todo`, and `<owner/repo>` is the value of `issues`. **Write to-dos, Issues, and reports to the user in Korean; Korean strings quoted here (`…`, 「…」) are literals that scripts, labels, and other skills read — never translate them.** In Korean text, use the established terms: 갈래 (track), 색인 (index), 잡음 표시 (claim mark).
 
-## 원칙
+## Principles
 
-- **SSOT = repo 안의 md 파일** (`todo` 디렉터리). GitHub Issues는 칸반/Projects용 **미러**일 뿐이다.
-- **1 주제 = 1 파일 = 1 이슈.** 관련된 것끼리 묶고, 서로 `참고` 링크로 연결한다.
-- **번호 = GitHub 이슈 번호**(`todo-numbering: issue`, 기본값). 직접 배정하지 않는다. 이슈를 먼저 만들어 GitHub가 준 번호를 3자리 zero-pad해서 쓴다(이슈 `#7` → `#007`). 이슈 번호는 PR과 시퀀스를 공유하므로 **미리 예측하지 않는다** — `todo` 디렉터리의 마지막 번호 +1로 찍으면 경쟁 상태로 어긋난다.
-- 번호는 파일명(`007-<주제>.md`), 문서 제목(`# TODO #007: <제목>`), GitHub 이슈 제목(`[ #007 ] <제목>`)에 동일하게 기록한다. zero-pad는 파일 정렬용이고, 1000번을 넘으면 자릿수는 자연스럽게 늘어난다(`1004-<주제>.md`).
-- 번호는 듬성듬성해진다(PR이 사이 번호를 가져간다). 연속이 아닌 게 정상이며 빈 번호를 메우지 않는다. 완료 항목의 번호도 재사용하지 않는다(GitHub가 보장).
-- **`todo-numbering: local`은 기존 저장소의 잔존 예외다.** 그 저장소는 to-do 번호를 자체 배정하고 이슈 번호와 다르며, 이유가 `decisions`에 있다. 두 번호를 md의 `이슈:` 줄로 잇고, 어느 쪽 번호를 말하는지 항상 밝힌다. **신규 저장소에는 `local`을 쓰지 않는다** — 한 항목에 번호가 둘이면 대화에서 어느 번호인지 매번 되묻게 된다(2026-09-19 확정). 번호 잡는 법은 [local-numbering.md](local-numbering.md).
-- **2026-08-19 이전에 만든 항목은 번호가 이슈 번호와 어긋날 수 있다.** 소급해서 다시 번호를 매기지 않는다(파일명·이슈 본문·상호 링크가 전부 깨진다). 기존 항목은 그대로 두고 신규 항목부터 일치시킨다.
-- **사용자에게 보고할 때 번호만 쓰지 않는다.** to-do를 언급하는 답변은 맨 위에 `#007 : <제목>` 한 줄을 먼저 적고 본문으로 들어간다. 번호만 적힌 보고는 받는 사람이 파일이나 이슈를 열어야 무슨 일인지 안다. 여러 건이면 한 줄씩 나열한다.
-- **md 상태 갱신은 `docs-branch`에 직접 커밋하고, 작업 브랜치에서는 `todo` 디렉터리를 건드리지 않는다** — Issue·Project는 이미 브랜치 밖에 있어 md만 병합을 기다리면 세 곳이 어긋난다 → [작업 인계](../handoff/SKILL.md).
-- 최상위 `todo` 디렉터리엔 **남은 일만** 둔다. 완료되면 그 아래 `done/`으로 이동한다(날짜는 파일명이 아니라 파일 안에).
-- 예정에 없던 후속 작업이 생기면 그 자리에서 새 to-do(md + 이슈)로 남긴다. 만들거나 제안하기 전에 같은 일이 이미 있는지부터 찾는다(→ 아래 「새 to-do를 만들거나 제안할 때」).
-- 매 작업마다 **md, Issue 본문/라벨/열림 상태, Project 소속/Status를 같은 턴에** 최신 상태로 유지한다. 잡음 표시만 예외다(→ 아래 "spec/plan 연계").
-- Issue 라벨과 Project의 `Status` 필드는 별개다. Auto-add는 Issue를 Project에 넣을 뿐 `status:*` 라벨을 `Todo / In Progress / Done`으로 자동 변환하지 않는다.
-- Issue repo와 Project owner/number/title은 `issues`·`board` 파라미터에 실제 값으로 적는다. 에이전트가 Project를 이름으로 추측하게 두지 않는다.
-- **완료 기준은 프로젝트마다 명시적으로 정한다.** 예: "`dev` 브랜치 머지 + `origin/dev` 푸시까지"를 완료로 보고 main 머지/운영 배포는 to-do 라이프사이클과 분리. 완료 처리 시 md 표기("머지 대기" 등)를 믿지 말고 **실제 git 상태로 검증**한다(예: `git log origin/dev..dev`가 비었는지).
+- **SSOT = the md files in the repo** (`todo` directory). GitHub Issues is only a **mirror** for kanban/Projects.
+- **1 topic = 1 file = 1 issue.** Group related things together, and connect items to each other with `참고` links.
+- **Number = GitHub issue number** (`todo-numbering: issue`, the default). Never assign one yourself. Create the issue first and use the number GitHub returns, zero-padded to 3 digits (issue `#7` → `#007`). Issue numbers share a sequence with PRs, so **do not predict them** — taking the last number in the `todo` directory + 1 goes wrong through a race.
+- Record the number identically in the file name (`007-<주제>.md`), the document title (`# TODO #007: <제목>`), and the GitHub issue title (`[ #007 ] <제목>`). Zero-padding is for file sorting; past 1000 the digits simply grow (`1004-<주제>.md`).
+- Numbers become sparse (PRs take the ones in between). Gaps are normal; do not fill empty numbers. Do not reuse the numbers of completed items either (GitHub guarantees this).
+- **`todo-numbering: local` is a leftover exception for existing repositories.** Such a repository assigns its own to-do numbers, which differ from issue numbers, and the reason is in `decisions`. Connect the two numbers with the `이슈:` line in the md, and always make clear which number you mean. **Do not use `local` in new repositories** — with two numbers per item, every conversation has to ask which number is meant (settled 2026-09-19). How to take a number: [local-numbering.md](local-numbering.md).
+- **Items created before 2026-08-19 may have numbers that do not match their issue numbers.** Do not renumber retroactively (file names, issue bodies, and cross-links would all break). Leave existing items as they are and align from new items onward.
+- **Never report to the user with a number alone.** An answer that mentions a to-do starts with a line `#007 : <제목>` at the very top, then the body. With only a number, the reader has to open the file or issue to know what it is about. For several items, list one per line.
+- **Commit md status updates directly to `docs-branch`, and do not touch the `todo` directory on a work branch** — Issue and Project already live outside the branch, so if only the md waits for a merge the three places diverge → [handoff](../handoff/SKILL.md).
+- Keep **only remaining work** in the top-level `todo` directory. When completed, move the item to `done/` below it (the date goes inside the file, not in the file name).
+- When unplanned follow-up work appears, record it on the spot as a new to-do (md + issue). Before creating or proposing one, first look for an existing item for the same thing (→ "Creating or proposing a new to-do" below).
+- On every piece of work, keep **the md, the Issue body/labels/open state, and the Project membership/Status up to date in the same turn**. The claim mark is the only exception (→ "Linking spec/plan" below).
+- Issue labels and the Project `Status` field are separate. Auto-add only puts the Issue into the Project; it does not convert `status:*` labels into `Todo / In Progress / Done`.
+- Write the Issue repo and the Project owner/number/title as actual values in the `issues`·`board` parameters. Do not leave the agent to guess the Project by name.
+- **Define the completion criterion (「완료 기준」) explicitly per project.** Example: treat "merged to the `dev` branch + pushed to `origin/dev`" as complete, and keep the merge to main and the production deploy separate from the to-do lifecycle. When marking complete, do not trust what the md says ("머지 대기" etc.); **verify against the actual git state** (e.g. whether `git log origin/dev..dev` is empty).
 
-## to-do md 파일 템플릿
+## To-do md file template
 
-`<todo>/<NNN>-<주제>.md`(`NNN` = 이슈 번호). 아래 골격이 정본이고, 복사해 쓸 실파일은 dev-conventions `project/todo-file.template.md`다. 템플릿 파일 자체는 `todo` 디렉터리에 두지 않는다(최상위엔 남은 일만).
+`<todo>/<NNN>-<주제>.md` (`NNN` = issue number). The skeleton below is authoritative; the real file to copy is dev-conventions `project/todo-file.template.md`. Do not keep the template file itself in the `todo` directory (the top level holds only remaining work).
 
 ```markdown
 # TODO #000: <제목>    # 관찰만 하는 to-do면 `[관찰] <대상>`
@@ -46,55 +46,55 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
 ## 참고        # 관련 파일, 연관 to-do 링크
 ```
 
-**`손봐야 할 곳` 항목의 머리 표시** — 에이전트가 지금 할 수 없는 항목은 체크박스 바로 뒤에 표시를 단다. `next-work`가 이 표시를 읽어 「지금 할 일」에서 뺀다.
-- `(사람)` — 사람만 할 수 있는 일(로그인·결제·콘솔 버튼·폰 확인).
-- `(결정)` — 사용자가 정해야 이어갈 수 있는 일. `- [ ] (결정) <정할 것> — 안: … · 추천: <안>(근거)`. 정해지면 `[x]`로 바꾸고 결정과 날짜를 붙인 뒤, 그 결정으로 생긴 할 일은 새 줄로 단다. 「사용자 결정 대기」를 하위 줄 글로만 적으면 「지금 할 일」로 세어져 막힌 줄을 모른다(nowhere 2026-12-18 #199).
-  - **정하지 않아도 그 to-do가 끝나는 결정은 `(결정 · 선택)`으로 단다** — 본문이 선택 항목으로 적었거나 원인·목표 후보에서 내린 갈래의 결정이다. `(결정)`만 달면 next-work가 최우선 후보로 읽고 kickoff가 개발거리로 센다(nowhere #083 2026-12-18). 선택 결정은 `brief.py`가 결정 대기 맨 뒤에 `(선택)`으로 낸다.
-- to-do가 없는 결정(닫힌 to-do에서 남은 판단 등)은 handoff 색인의 표 밖에 `- 결정 대기: #NNN <정할 것>` 한 줄로 둔다. 정해지면 지우고, 할 일이 생기면 새 to-do로 만든다.
+**Head marks on `손봐야 할 곳` items** — put a mark right after the checkbox on items the agent cannot do now. `next-work` reads these marks and leaves the items out of 「지금 할 일」.
+- `(사람)` — work only a person can do (login, payment, console buttons, checking on a phone).
+- `(결정)` — work that cannot continue until the user decides. `- [ ] (결정) <정할 것> — 안: … · 추천: <안>(근거)`. Once decided, change it to `[x]`, append the decision and date, and add the work that decision creates as new lines. If "waiting for the user's decision" is written only as text in a sub-line, the item is counted as 「지금 할 일」 and nobody sees which line is blocked (nowhere 2026-12-18 #199).
+  - **Mark a decision as `(결정 · 선택)` when the to-do can finish without it** — a decision the body lists as optional, or one on a branch dropped from the cause/goal candidates. With only `(결정)`, next-work reads it as a top candidate and kickoff counts it as development work (nowhere #083 2026-12-18). `brief.py` prints optional decisions at the very end of the pending decisions, with `(선택)`.
+- A decision with no to-do (a judgement left over from a closed to-do, for example) is kept as one line, `- 결정 대기: #NNN <정할 것>`, outside the table in the handoff index. Delete it once decided, and if work results, create a new to-do.
 
-## 새 to-do를 만들거나 제안할 때
+## Creating or proposing a new to-do
 
-**같은 일이 이미 있는지 먼저 찾는다.** `todo` 디렉터리(`done/` 포함)와 열린 handoff 전부(색인·갈래 문서 — 결정 대기로 올려 둔 항목까지)에서 같은 문제를 grep한다. 열린 항목에 있으면 새로 만들지 않고 그 항목에 붙인다. `done/`에만 있으면 다시 열지 않고 새 to-do를 만들어 `참고`에 그 번호를 건다 — 닫힌 항목의 완료 기록은 그대로 둔다. 사용자에게 새 to-do를 제안하기 전에도 같다(nowhere, 2026-12-08 — 이미 handoff 색인에 결정 대기로 올라 있던 일을 새 to-do로 제안했다).
+**First look for an existing item for the same thing.** Grep for the same problem in the `todo` directory (including `done/`) and in every open handoff (index and track documents — including items parked as pending decisions). If an open item has it, do not create a new one; attach to that item. If it is only in `done/`, do not reopen it; create a new to-do and put that number in `참고` — leave the closed item's completion record as it is. The same applies before proposing a new to-do to the user (nowhere, 2026-12-08 — something already listed in the handoff index as a pending decision was proposed as a new to-do).
 
-만들기로 했으면 [create.md](create.md)를 연다 — 초안 → 이슈 발행 → 번호 확정 → 이슈 반영 순서와 `gh` 명령이 있다. 번호는 직접 찍지 않는다.
+Once you decide to create one, open [create.md](create.md) — it has the order draft → issue creation → number confirmation → issue update, and the `gh` commands. Never make up a number yourself.
 
-## 상태 전환 (항상 md → Issue → Project 순서)
+## Status transitions (always in the order md → Issue → Project)
 
-| 단계 | md | GitHub Issue | Project Status |
+| Stage | md | GitHub Issue | Project Status |
 |---|---|---|---|
-| 등록/대기 | `상태: 대기` | 라벨 `status:대기`, open | `Todo` |
-| 착수 | `상태: 진행` | 라벨 `status:진행`, open | `In Progress` |
-| 진행 중 | 체크박스 `- [x]` + 진행 근거 갱신 | Issue 본문도 최신 md로 갱신 | `In Progress` |
-| PR 올림 | `상태: 진행 (… · PR [#N](<url>) 병합 대기)` | 라벨 `status:진행` 그대로, 본문 갱신 | `In Progress` |
-| 병합됨 | `병합 대기`를 `PR [#N](<url>) 병합 MM/DD`로 | 본문 갱신 | 완료 기준이 남았으면 `In Progress` |
-| 완료 | 체크박스 전부 `[x]` + `상태: 완료 (날짜)` → 파일을 `done/`으로 이동 | 본문 경로를 `done/`으로 갱신 + `status:완료` + close | `Done` |
+| Registered/waiting | `상태: 대기` | label `status:대기`, open | `Todo` |
+| Started | `상태: 진행` | label `status:진행`, open | `In Progress` |
+| In progress | checkboxes `- [x]` + update the evidence of progress | update the Issue body to the latest md too | `In Progress` |
+| PR opened | `상태: 진행 (… · PR [#N](<url>) 병합 대기)` | label `status:진행` unchanged, update the body | `In Progress` |
+| Merged | change `병합 대기` to `PR [#N](<url>) 병합 MM/DD` | update the body | `In Progress` if completion criteria remain |
+| Completed | all checkboxes `[x]` + `상태: 완료 (날짜)` → move the file to `done/` | update the path in the body to `done/` + `status:완료` + close | `Done` |
 
-**`병합 대기`는 새 상태가 아니라 `진행` 안의 표시다.** 라벨·보드 칸을 늘리지 않는다. 작업 세션이 달고 병합 세션이 뗀다 → [merge-pr](../merge-pr/SKILL.md). 「이 PR은 끝났으니 병합해도 된다」는 뜻이므로 고치는 중인 PR에는 달지 않는다. PR을 올렸다고 완료로 닫지 않는다 — 닫는 것은 「완료 기준」을 확인한 쪽이다.
+**`병합 대기` is not a new status but a mark inside `진행`.** Do not add labels or board columns for it. The work session puts it on and the merge session takes it off → [merge-pr](../merge-pr/SKILL.md). It means "this PR is finished and may be merged", so do not put it on a PR still being fixed. Opening a PR does not close the to-do as completed — whoever verifies the 「완료 기준」 closes it.
 
-완료 표시를 고친 뒤 `git mv`하면 이동만 스테이징된다(`R100`, doume 2026-12-03) — `git mv` 뒤 `git add <새 경로>`.
+If you run `git mv` after editing the completion marks, only the move is staged (`R100`, doume 2026-12-03) — after `git mv`, run `git add <새 경로>`.
 
-## 날짜 걸린 확인과 관찰 (해결이 아니라 지켜볼 일)
+## Dated checks and observations (things to watch, not solve)
 
-배포 1주 뒤 로그, 하룻밤 시험 결과, 외부 공지 변경처럼 **때가 되면 확인할 일도 to-do 한 곳에 적는다.** 따로 「관찰 목록」 문서를 두지 않는다 — 같은 일을 두 곳에 적어 한쪽만 고치면 어긋나고, 끝난 줄을 지울 때가 없어 쌓인다. 날짜를 handoff에만 두지도 않는다(색인엔 가장 가까운 날짜 하나만 되풀이한다). 왜: 진행 to-do 21개에 날짜 항목 19건이 제각각 표기로 흩어져, 오늘 볼 것을 찾으려면 21개를 다 읽어야 했다(nowhere 결정 026, 2026-12-08).
+Logs one week after a deploy, the result of an overnight test, a change in an external notice: **things to check when the time comes are also written in one place, the to-do.** Do not keep a separate "watch list" document — writing the same thing in two places makes them diverge when only one is fixed, and finished lines pile up because there is never a time to delete them. Do not keep the date only in the handoff either (the index merely repeats the single nearest date). Why: 19 dated items were scattered over 21 in-progress to-dos in differing notations, and finding what to look at today meant reading all 21 (nowhere decision 026, 2026-12-08).
 
-- **형식은 한 줄로 고정한다.** `손봐야 할 곳`에 `- [ ] **확인 YYYY-MM-DD** <무엇> — <방법>`. 날짜는 「그날부터 볼 수 있는 날」이다(기간이면 끝난 다음 날, 시각은 설명에). 사람이 할 몫이면 설명 앞에 `(사람)`. 끝나면 `[x]`로 바꾸고 결과 한 구절을 붙인다. 형식 밖 날짜는 아래 모아 보기에 안 잡힌다.
-- **딸린 할 일이 없는 관찰**(「X 오류가 또 나면」, 외부 API 변경 감시)은 관찰만 하는 to-do를 만들고 **제목 머리말을 `[관찰]`** 로 단다(`# TODO #182: [관찰] <대상>` → 이슈 `[ #182 ] [관찰] <대상>`). 라벨은 쓰지 않는다 — 에이전트는 보드가 아니라 md를 읽고, 제목은 이슈·보드 카드까지 따라간다. 상태는 `대기`로 둔다(`진행`이면 세션마다 시작 목록에 뜬다).
-  - **다음 점검일을 위 형식으로 꼭 달고, `배경`에 끝낼 조건을 적는다.** 날짜 없는 관찰은 어디에도 뜨지 않아 잊힌다. 점검일이 오면 다음 점검일 줄을 새로 달거나, 끝낼 조건이 됐으면 완료로 닫는다.
-  - 조건이 실제로 일어나 할 일이 생기면 새 to-do로 만들고 `참고`에 관찰 to-do를 건다. `[관찰]` 머리말은 만들 때 정하고 바꾸지 않는다.
-- **모아 보기는 저장하지 않고 뽑는다.** 공용 clone의 체크아웃과 상관없이 `docs-branch` 기준으로 본다(push 전이면 `origin/main` 대신 작업 트리).
+- **The format is fixed to one line.** In `손봐야 할 곳`: `- [ ] **확인 YYYY-MM-DD** <무엇> — <방법>`. The date is "the first day it can be checked" (for a period, the day after it ends; put the time in the description). If it is a person's job, put `(사람)` before the description. When done, change it to `[x]` and append the result in a phrase. Dates outside this format are not caught by the collected view below.
+- **For an observation with no attached work** ("if error X happens again", watching for external API changes), create an observation-only to-do and **prefix the title with `[관찰]`** (`# TODO #182: [관찰] <대상>` → issue `[ #182 ] [관찰] <대상>`). Do not use a label — agents read the md, not the board, and the title carries through to the issue and the board card. Leave the status as `대기` (with `진행` it would appear in the start list of every session).
+  - **Always attach the next check date in the format above, and write the ending condition in `배경`.** An observation without a date does not surface in any list and is forgotten. When the check date arrives, add a new line with the next check date, or close it as completed if the ending condition is met.
+  - If the condition actually occurs and work results, create a new to-do and link the observation to-do in its `참고`. The `[관찰]` prefix is decided at creation and never changed.
+- **Do not store the collected view; extract it.** Look at it as of `docs-branch`, regardless of what the shared clone has checked out (before pushing, use the working tree instead of `origin/main`).
   ```sh
   git fetch -q && git grep -nE '^\s*- \[ \] \*\*확인 [0-9]{4}-[0-9]{2}-[0-9]{2}\*\*' origin/main -- docs/to-do ':!docs/to-do/done' | sort -t'*' -k3
   ```
 
-## GitHub Project 연결과 Status
+## GitHub Project connection and Status
 
-라벨이 없거나 Project를 처음 연결할 때, `gh`가 Project 권한 오류(`not found`·`Resource not accessible`)를 내면 [github-setup.md](github-setup.md)를 연다 — 라벨 세트·권한 받기·Project 1회 셋업이 있다.
+When labels are missing, when connecting a Project for the first time, or when `gh` reports a Project permission error (`not found`·`Resource not accessible`), open [github-setup.md](github-setup.md) — it has the label set, getting permission, and the one-time Project setup.
 
-### 매 작업에서 에이전트가 확인할 것
+### What the agent checks on every piece of work
 
-- `대기 → 진행`처럼 Issue가 열린 채 상태만 바뀌는 경우 Project `Status`도 명시적으로 `In Progress`로 바꾼다. Issue 라벨 변경만으로 보드 컬럼이 이동했다고 가정하지 않는다.
-- 완료/재오픈은 Project 기본 workflow 결과까지 확인한다.
-- Project/필드 ID가 필요한 CLI 작업은 다음 조회 결과로 `gh project item-edit` 인자를 채운다(방금 `item-add`한 항목이면 그 `id`를 `--id`에 바로 쓴다 — `item-list`로 다시 찾지 않는다):
+- When only the status changes while the Issue stays open, as in `대기 → 진행`, explicitly change the Project `Status` to `In Progress` too. Do not assume that changing the Issue label moved the board column.
+- For completing/reopening, check the result of the Project's default workflow as well.
+- For CLI work that needs Project/field IDs, fill the `gh project item-edit` arguments from the queries below (for an item you just `item-add`ed, use its `id` directly as `--id` — do not look it up again with `item-list`):
   ```sh
   gh project view <project-number> --owner <project-owner> --format json
   gh project field-list <project-number> --owner <project-owner> --format json
@@ -102,32 +102,32 @@ description: TODO/백로그를 만들거나 새로 만들자고 제안하거나 
   gh project item-edit --id <item-id> --project-id <project-id> \
     --field-id <status-field-id> --single-select-option-id <status-option-id>
   ```
-- 마무리 전 `gh issue view <N> --repo <owner/repo> --json state,labels,projectItems`로 Issue와 Project 상태를 함께 검증한다.
+- Before finishing, verify the Issue and Project state together with `gh issue view <N> --repo <owner/repo> --json state,labels,projectItems`.
 
-## 주의
+## Cautions
 
-- `gh project` 또는 `--project`가 `not found`, `Resource not accessible`로 실패하면 프로젝트가 없다고 단정하지 말고, 사람에게 권한 받기([github-setup.md](github-setup.md))를 요청한 뒤 재시도한다. 에이전트가 대화창에서 대신 실행하지 않는다.
-- gh 토큰이 **Issues/Projects 전용 fine-grained PAT**면 코드(Contents) API는 접근 불가하다. 코드 변경은 기존 SSH/git 경로로만.
-- Project 권한이나 UI 설정 때문에 세 곳을 모두 갱신하지 못했으면 정확한 실패 명령/대상을 보고하고 동기화 완료라고 말하지 않는다.
+- If `gh project` or `--project` fails with `not found` or `Resource not accessible`, do not conclude that the project does not exist; ask a person to get the permission ([github-setup.md](github-setup.md)) and then retry. The agent does not run it on their behalf in the chat.
+- If the gh token is a **fine-grained PAT for Issues/Projects only**, it cannot access the code (Contents) API. Make code changes only through the existing SSH/git path.
+- If Project permissions or UI settings kept you from updating all three places, report the exact failed command/target and do not say synchronization is complete.
 
-## spec/plan 연계 (무거운 to-do)
+## Linking spec/plan (heavy to-dos)
 
-to-do는 **무엇을·왜·됐나**의 SSOT다. **어떻게 만들지**(설계·구현 분해)는 별도로 spec/plan(brainstorming→spec, writing-plans→plan; `docs/superpowers/`)이 맡는다. to-do가 척추, spec/plan은 무거운 to-do에만 느슨하게 매달린다.
+The to-do is the SSOT for **what, why, and whether it is done**. **How to build it** (design, implementation breakdown) belongs separately to spec/plan (brainstorming→spec, writing-plans→plan; `docs/superpowers/`). The to-do is the spine; spec/plan hangs loosely, and only on heavy to-dos.
 
-- **언제 올리나:** 사소·기계적·자명한 to-do는 spec 없이 `손봐야 할 곳` 체크박스로 바로 처리한다. 설계 결정·여러 접근·교차 관심사·리스크가 있으면 brainstorming → spec → plan → 실행으로 간다.
-- **어디에:** spec/plan은 `docs/superpowers/`에 그대로 둔다. to-do 파일 밑으로 옮기지 않는다(superpowers 스킬 동작과 충돌 방지).
-- **연결(양방향):** to-do의 `참고` 섹션에 spec/plan 경로를, spec 상단에 대응 to-do(`docs/to-do/007-<주제>.md`, `#007`) 링크를 남긴다.
-- **생성 순서 무관:** to-do를 먼저 잡고 나중에 brainstorm해도 되고, brainstorm하다 여러 조각으로 쪼개지면 각 조각을 새 to-do로 등록해도 된다.
-- **상태는 언제나 to-do에서만** 판단한다(spec/plan은 상태를 추적하지 않는다). 실행 중 세션 내 task 체크리스트는 휘발성이라 백로그 to-do와는 별개 층이다.
-- **진행 중 맥락은 to-do가 아니라 handoff에** 둔다. to-do는 *무엇을·왜·됐나*의 안정적 SSOT이므로 세션 단위의 휘발성 상태(어디까지 했나·뭘 시도했다 실패했나)를 섞지 않는다 → [작업 인계](../handoff/SKILL.md). 예외는 병합 뒤 배포·운영 확인을 기다리는 동안 `손봐야 할 곳`의 그 항목 끝에 붙이는 잡음 표시 하나다(→ [작업 인계](../handoff/SKILL.md)의 claim mark). 시각으로 만료되는 값이라 **Issue 본문엔 반영하지 않는다** — 찍고 지울 때마다 미러까지 고치면 표시 하나에 gh 호출이 따라붙는다.
-- **개발 격리:** 워크트리는 to-do가 아니라 **병합 단위(plan)** 에 붙인다(에픽 to-do는 우산, 워크트리는 그 밑 plan 단위) → [에이전트 작업 규칙](../agent-workflow/SKILL.md)의 "작업 격리".
+- **When to escalate:** handle trivial, mechanical, self-evident to-dos directly through the `손봐야 할 곳` checkboxes, without a spec. If there are design decisions, several approaches, cross-cutting concerns, or risk, go brainstorming → spec → plan → execution.
+- **Where:** leave spec/plan in `docs/superpowers/`. Do not move them under the to-do file (this avoids conflicts with how the superpowers skills behave).
+- **Link (both ways):** put the spec/plan path in the to-do's `참고` section, and a link to the corresponding to-do (`docs/to-do/007-<주제>.md`, `#007`) at the top of the spec.
+- **Creation order does not matter:** you may take the to-do first and brainstorm later, or, if brainstorming splits into several pieces, register each piece as a new to-do.
+- **Judge status only from the to-do, always** (spec/plan do not track status). The in-session task checklist during execution is volatile and is a separate layer from backlog to-dos.
+- **Keep in-progress context in the handoff, not in the to-do.** The to-do is the stable SSOT for *what, why, and whether it is done*, so do not mix in volatile per-session state (how far it got, what was tried and failed) → [handoff](../handoff/SKILL.md). The one exception is the claim mark appended to that item in `손봐야 할 곳` while waiting for post-merge deploy/production checks (→ the claim mark in [handoff](../handoff/SKILL.md)). Because it expires by time, **do not mirror it to the Issue body** — updating the mirror every time it is put on or taken off would drag gh calls along with a single mark.
+- **Development isolation:** attach worktrees not to the to-do but to the **merge unit (plan)** (an epic to-do is an umbrella; worktrees belong to the plan units under it) → "작업 격리" in [agent-workflow](../agent-workflow/SKILL.md).
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `issues` — `github:<owner>/<repo>`. 번호를 받아오는 곳이자 미러.
-- `board` — `github-project:<project-owner>/<project-number>` + Project title. 에이전트가 Project를 이름으로 추측하게 두지 않으려고 값으로 박는다.
-- `todo` — md SSOT 디렉터리(기본 `docs/to-do/`, 완료분은 그 아래 `done/`).
-- `todo-numbering` — `issue`(기본) 또는 `local`. 위 번호 규칙이 이 값으로 갈린다. `local`은 기존 저장소 전용이다.
-- `docs-branch` — to-do md를 직접 커밋할 브랜치(기본 `main`) → [작업 인계](../handoff/SKILL.md).
-- **완료 기준**은 프로젝트마다 다르므로 `AGENTS.md`에 한 줄로 적는다(예: "`dev` 머지 + `origin/dev` push까지").
-- 골격 파일은 dev-conventions `project/todo-file.template.md`다(위 "to-do md 파일 템플릿" 절과 같은 내용).
+- `issues` — `github:<owner>/<repo>`. Both where numbers come from and the mirror.
+- `board` — `github-project:<project-owner>/<project-number>` + Project title. Pinned as a value so that the agent does not guess the Project by name.
+- `todo` — the md SSOT directory (default `docs/to-do/`; completed items in `done/` below it).
+- `todo-numbering` — `issue` (default) or `local`. The numbering rules above branch on this value. `local` is for existing repositories only.
+- `docs-branch` — the branch to-do md files are committed to directly (default `main`) → [handoff](../handoff/SKILL.md).
+- **The completion criterion (「완료 기준」)** differs per project, so write it as one line in `AGENTS.md` (e.g. "`dev` 머지 + `origin/dev` push까지").
+- The skeleton file is dev-conventions `project/todo-file.template.md` (same content as the "To-do md file template" section above).

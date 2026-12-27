@@ -102,7 +102,7 @@ git grep -n -iE '<경로|모듈|용어>' origin/<docs-branch> -- <todo> ':!<todo
 
 ### 4. 계획을 쓴다
 
-1번의 골격을 채운다. 계획은 이 브랜치가 만드는 코드를 설명하는 문서라 작업 브랜치에 둔다(→ [TODO 관리](../todo-workflow/SKILL.md)의 「spec/plan 연계」).
+1번의 골격을 채운다. 계획은 이 브랜치가 만드는 코드를 설명하는 문서라 작업 브랜치에 둔다(→ [TODO 관리](../todo-workflow/SKILL.md)의 「Linking spec/plan」).
 
 ```markdown
 # <묶음 이름> 계획

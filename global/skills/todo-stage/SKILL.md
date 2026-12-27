@@ -72,7 +72,7 @@ description: to-do 작업 덩어리(PR·병합·배포·날짜 확인)를 마치
 
 ## 닫기
 
-[TODO 관리](../todo-workflow/SKILL.md) 「상태 전환」의 완료 행대로 처리한다. 마지막 확인 결과를 `[x]` 줄에 한 구절로 붙이고, `done/`으로 옮기고, 이슈를 닫고, 보드를 Done으로 바꾼다.
+[TODO 관리](../todo-workflow/SKILL.md) 「Status transitions」의 Completed 행대로 처리한다. 마지막 확인 결과를 `[x]` 줄에 한 구절로 붙이고, `done/`으로 옮기고, 이슈를 닫고, 보드를 Done으로 바꾼다.
 
 갈래 단위 저장소면 같은 커밋에서 갈래 문서와 색인 줄도 지운다. 그다음 위 「정리」의 4~8을 한다.
 
