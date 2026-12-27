@@ -1,11 +1,11 @@
 # Handoff: <브랜치명>
 
 <!--
-`handoff` 파라미터 디렉터리(기본 `docs/handoff/`)의 `<브랜치명>.md`로 복사해 쓴다(브랜치의 `/`는 `-`로 치환: todo/003-foo → todo-003-foo.md).
-`handoff-unit: todo`면 `handoff-<todo번호>.md`로 쓰고, 색인 `handoff.md`에 한 줄을 더한다. 수치·배포 기록은 to-do에만 쓰고, to-do가 닫히면 이 파일과 색인 줄을 지운다.
-규칙: 덮어쓰기(append 금지) · 한 화면(≈50줄) 이내 · 다른 문서에 있는 내용은 경로로 참조만 · secret 금지.
-이 파일은 작업 브랜치가 아니라 `docs-branch`(기본 `main`)에 직접 커밋한다 — 작업 브랜치를 먼저 push하고 그다음 올린다. 브랜치가 병합되면 `docs-branch`에서 이 파일을 지운다. 자세한 규칙은 전역 skill `handoff`(원본: dev-conventions `global/skills/handoff/SKILL.md`).
-채울 때 이 주석 블록은 지운다.
+Copy to `<브랜치명>.md` in the `handoff` parameter directory (default `docs/handoff/`) and use (replace `/` in the branch name with `-`: todo/003-foo → todo-003-foo.md).
+With `handoff-unit: todo`, write it as `handoff-<todo번호>.md` and add one line to the index `handoff.md`. Write figures and deploy records only in the to-do, and delete this file and the index line when the to-do closes.
+Rules: overwrite (never append) · within one screen (≈50 lines) · only reference by path what is in other documents · no secrets · content in English, headings as they are.
+Commit this file directly to `docs-branch` (default `main`), not to the work branch — push the work branch first, then upload this. When the branch is merged, delete this file on `docs-branch`. Detailed rules are in the global skill `handoff` (original: dev-conventions `global/skills/handoff/SKILL.md`).
+Delete this comment block when filling in.
 -->
 
 - **갱신:** YYYY-MM-DD HH:MM · <home|office>
@@ -16,21 +16,21 @@
 
 ## 다음 한 수
 
-<!-- 지금 앉으면 바로 할 한 가지. 한 문장. 여기가 비어있으면 인계가 아니다. -->
+<!-- The one thing to do right away when you sit down now. One sentence. If this is empty, it is not a handoff. -->
 
 ## 지금 상태
 
-<!-- 3~5줄. 커밋·이슈·spec에 이미 있는 건 쓰지 말고 경로로 참조. -->
+<!-- 3–5 lines. Do not write what is already in commits, issues, or the spec; reference it by path. -->
 
 ## 이미 해봤고 안 된 것
 
-<!-- 다음 손이 같은 삽질을 반복하지 않게 하는 유일한 장치. 커밋에도 이슈에도 안 남는 정보다. -->
+<!-- The only thing that keeps the next hand from repeating the same dead ends. It survives in neither commits nor issues. -->
 
 - <접근> → <왜 실패했나>
 
 ## 대화에서만 나온 결정
 
-<!-- spec/plan/커밋에 안 적힌 것만. 재논의 방지용. -->
+<!-- Only what is not written in the spec/plan/commits. Prevents reopening the discussion. -->
 
 - <결정> — <이유>
 
@@ -41,7 +41,7 @@
 
 ## 환경 (PC 간)
 
-<!-- 이 브랜치를 돌리는 데 필요한 것을 "이름"으로만. 값은 절대 적지 않는다. -->
+<!-- What is needed to run this branch, by "name" only. Never write the values. -->
 
 - 필요한 .env 키: <KEY_NAME>
 - 포트/컨테이너: <...>

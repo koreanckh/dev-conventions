@@ -1,30 +1,30 @@
 <!--
-`docs/decisions/NNN-<slug>.md`로 복사해 쓴다. NNN은 이 디렉터리 안에서만 쓰는 일련번호(001부터, 이슈 번호와 무관).
-한 파일 = 한 결정 = 한 화면. 채택 기준은 하나다: **에이전트가 모르면 되돌릴 법한 결정만** 적는다.
-"왜 이렇게 됐나"는 여기, "지금 어떻게 생겼나"는 README/docs, "어디까지 했나"는 handoff/todo.
-폐기된 결정은 지우지 않는다. 상태를 `폐기(→ NNN)`으로 바꾸고 새 파일을 만든다.
-채울 때 이 주석 블록은 지운다.
+Copy to `docs/decisions/NNN-<slug>.md` and use. NNN is a serial number used only within this directory (from 001, unrelated to issue numbers).
+One file = one decision = one screen. There is one acceptance criterion: write **only decisions an agent would be likely to reverse if it did not know them**.
+"Why it came to be this way" goes here, "what it looks like now" in README/docs, "how far it got" in the handoff/todo.
+Do not delete an abandoned decision. Change its status to `폐기(→ NNN)` and create a new file.
+Write the content in English and keep the headings as they are. Delete this comment block when filling in.
 -->
 
-# NNN. <결정 한 줄>
+# NNN. <the decision in one line>
 
 - **날짜:** YYYY-MM-DD
 - **상태:** 채택 | 폐기(→ NNN)
 
 ## 맥락
 
-<무엇이 문제였나. 2~4줄.>
+<What the problem was. 2–4 lines.>
 
 ## 결정
 
-<무엇을 하기로 했나. 실제로 코드/설정의 어디에 나타나는지 경로로.>
+<What was decided. Where it actually shows up in the code/settings, by path.>
 
 ## 버린 대안
 
-- <대안> — <왜 안 했나>
+- <alternative> — <why not>
 
-<!-- 에이전트가 "개선"이라며 다시 제안할 법한 것 위주로 적는다. 이 섹션이 이 문서의 실질적 가치다. -->
+<!-- Focus on what an agent would be likely to propose again as an "improvement". This section is the real value of this document. -->
 
 ## 되돌릴 조건
 
-<언제 이 결정을 다시 봐야 하나. 조건이 없으면 "없음"이라고 적는다.>
+<When this decision should be looked at again. If there is no condition, write "None".>
