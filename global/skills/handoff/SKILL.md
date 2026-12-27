@@ -3,93 +3,93 @@ name: handoff
 description: 세션을 시작해 이어받을 작업을 고르거나 다음 할 일을 추천할 때, handoff 문서를 쓰거나(무엇을 담고 무엇을 빼나) 병합·to-do 종료 때 정리할 때, handoff가 길어져 손볼 때, 또는 작업 브랜치에 있거나 여러 세션이 같은 clone을 쓰는 동안 docs-branch 문서(handoff·to-do·결정 기록)를 고칠 때
 ---
 
-# 작업 인계(handoff) 규칙
+# Handoff rules
 
-한 작업이 **세션·에이전트·PC 경계를 넘어갈 때** 다음 손이 맥락을 다시 파헤치지 않고 바로 이어받게 하는 규칙. 세션이 끝나거나, 집↔사무실로 자리를 옮기거나, 다른 에이전트/워크트리에 넘길 때 쓴다. 프로젝트마다 달라지는 값(`handoff` 경로, 인계 단위, 기본 브랜치 이름)은 맨 아래 "필요한 프로젝트 파라미터"에서 읽는다. 아래 `docs/handoff/`는 `handoff`의 기본값이다.
+Rules for letting the next hand pick work up immediately, without re-excavating context, when a task **crosses a session, agent, or PC boundary**. Use them when a session ends, when moving between home and office, or when passing work to another agent/worktree. Values that differ per project (`handoff` path, handoff unit, default branch name) come from "Required project parameters" at the bottom. `docs/handoff/` below is the default value of `handoff`. **Write handoff documents in Korean; Korean strings quoted here (`…`, 「…」) are literals that scripts and other skills read — never translate them.**
 
-## 원칙
+## Principles
 
-- **인계 단위 = 병합 단위 = 브랜치 1개 = handoff 파일 1개.** 경로는 `handoff` 디렉터리의 `<브랜치명>.md`이고 브랜치명의 `/`는 `-`로 바꾼다(`todo/003-foo` → `docs/handoff/todo-003-foo.md`). 워크트리를 병합 단위에 붙이는 규칙과 같은 단위다 → [에이전트 작업 규칙](../agent-workflow/SKILL.md)의 "작업 격리". 병합 시점이 없는 저장소는 to-do 갈래 단위를 고를 수 있다(`handoff-unit: todo` → [todo-unit.md](todo-unit.md)). **단위만 바뀌고 나머지 원칙은 그대로다.**
-- **덮어쓰기지 append가 아니다.** 파일엔 언제나 "지금 상태"만 남는다. 이력이 궁금하면 `git log -p docs/handoff/<파일>.md`. 갱신할 때마다 죽은 가지와 낡은 정보를 지운다.
-- **한 화면을 넘기지 않는다(≈50줄).** 넘으면 압축한다. 길어진 handoff는 대화록 복사본으로 드리프트하며, 이게 이 패턴의 가장 흔한 실패 모드다.
-- **다른 문서에 이미 있는 내용은 쓰지 않고 경로로 참조한다.** to-do·spec/plan·이슈·커밋 메시지에 있는 건 복사하지 않는다. handoff가 담을 것은 **대화에만 존재하는 것** — 왜 이 방향인지, 이미 해봤다 실패한 접근, 미해결 질문, 다음 한 수. 파일 내용을 붙여넣지 말고 `경로:라인`으로 가리킨다.
-- **상태의 SSOT는 여전히 to-do다.** "됐나 안 됐나"는 `todo` 디렉터리에서 판단한다 → [TODO 관리](../todo-workflow/SKILL.md). handoff는 "어디까지 왔고 다음 손이 뭘 하나"만 담는 휘발성 층이다.
-- **handoff는 작업 브랜치가 아니라 `docs-branch`(기본 `main`)에 직접 커밋한다.** handoff는 브랜치가 병합돼야 참이 되는 문서가 아니라 **지금 참인 문서**다. 브랜치 안에 갇혀 있으면 정작 읽어야 할 다음 손(다른 세션·다른 PC·다른 에이전트)이 브랜치를 fetch하기 전엔 못 본다. 판정 기준 한 줄: **병합 전에도 참이면 `docs-branch`로, 그 브랜치의 코드가 병합돼야 참이 되면(README·API 문서 등) 코드와 같은 커밋으로.**
-- **같은 커밋 대신 순서가 보장한다 — 브랜치를 먼저 push하고 그다음 handoff를 올린다.** 막아야 할 실패는 예나 지금이나 *작업물 없이 handoff만 올라가는 것*이다. handoff 헤더의 `마지막 커밋 <sha>`는 **이미 push된 sha**여야 한다. 역순으로 하면 아무도 받을 수 없는 커밋을 가리킨 채 인계가 끝난다.
-- **병합되면 지운다 — `docs-branch`에서 지운다.** 브랜치 PR에 handoff 삭제를 섞지 않는다(애초에 브랜치엔 없는 파일이다). 살아남은 handoff는 유령 문서다.
-- **세션을 시작하면 열린 handoff 전부와 진행 중 to-do를 훑고, 현재 브랜치의 handoff부터 읽는다**(갈래 단위면 색인 `handoff.md`부터). 훑는 건 `docs-branch` 기준 `handoff` 디렉터리의 파일마다 `갱신`·`다음 한 수`, `todo`에서 `상태: 진행`인 항목의 제목이다(→ [arrive.md](arrive.md) · [next-work](../next-work/SKILL.md)). 현재 브랜치 것만 읽으면 `docs-branch`에서 시작한 세션은 옆 파일을 열지 않아, 저장소들이 handoff를 `main.md` 하나로 몰았다(ness 2026-12-01).
-- **다음 할 일을 추천하기 전에 그 갈래를 다른 세션이 잡고 있는지 확인한다.** 세션들이 같은 우선순위(to-do·색인)를 따르니 같은 갈래로 손이 가는 건 자연스럽다 — 막을 것은 확인 없이 추천하는 것이다. 「지금 파일을 고치고 있나」(워크트리 mtime·`git status`)만으론 못 거른다. 정해진 시각을 기다리는 세션(배포 뒤 첫 수집 측정 같은)은 파일 흔적을 남기지 않는다(nowhere, 2026-12-08 — 다른 세션이 기다리던 측정을 자기 남은 일로 올렸다). 작업을 끝내고 「남은 일」을 적을 때는 그 갈래 안의 일만 쓰고 다른 갈래의 일은 적지 않는다(→ [todo-stage](../todo-stage/SKILL.md)). 무엇을 보나는 [next-work](../next-work/SKILL.md).
-- **갈래를 잡으면 잡음 표시를 남기고, 손을 떼면 지운다.** 위 확인의 빠른 길이다 — 표시만 보면 커밋 기록으로 추정하지 않아도 된다. 형식은 `잡음 MM/DD HH:MM · <세션 이름>`이다. 정해진 시각을 기다리는 표시엔 끝 시각을 붙인다 — `잡음 12/08 22:10 · <세션 이름> · ~12/09 03:00`. 세션 이름은 다른 세션이 메시지로 물을 수 있는 이름이고, 없으면 세션 ID 앞 8자, 그것도 없으면 PC 이름을 쓴다. PC 이름만으론 한 PC에서 여러 세션이 돌 때 제 표시와 남의 표시를 가르지 못한다.
-  - 자리: `handoff-unit: todo`면 색인의 그 갈래 행, 상태 칸 맨 앞. 브랜치 단위(기본)면 병합 안 된 작업 브랜치가 이미 표시 노릇을 한다(만들면 바로 push한다). 병합 뒤 배포·운영 확인을 기다리는 동안만 to-do `손봐야 할 곳`의 그 항목 끝에 붙이고, Issue 본문엔 반영하지 않는다(→ [TODO 관리](../todo-workflow/SKILL.md)의 "spec/plan 연계" 예외).
-  - 잡는 때는 갈래를 시작하거나 정해진 시각을 기다리기 시작할 때다. 지우는 때는 손을 떼거나 인계할 때다(→ [leave.md](leave.md) 2번).
-  - **끝 시각(`~`)이 있으면 그 시각이 지나면, 없으면 날짜가 오늘이 아니면 만료**로 본다. 끝 시각 없이 자정을 넘겨 기다리면 표시와 아래 커밋 확인(`--since=midnight`)이 함께 꺼져 빈 갈래로 보인다. 다음 날 이어 하는 세션은 다시 찍는다. 시각으로 만료되므로 「색인엔 금방 낡는 값을 쓰지 않는다」의 예외로 둔다.
-  - 표시가 없다고 비어 있는 갈래는 아니다. 규칙을 아직 받지 않은 PC나 다른 에이전트는 찍지 않는다 — 그때는 위 확인을 그대로 한다. 오늘 날짜 표시라도 그 세션이 이미 끝났을 수 있으니, 후보에서 지우지 말고 「잡음 표시됨」으로 보여 사용자가 고르게 한다.
-- **`docs-branch` 자체의 handoff(`main.md` 등)는 만들지 않는다.** 병합이 없으니 지울 때도 오지 않아 기록 저장소로 커진다(→ [todo-unit.md](todo-unit.md)의 "실패 모드"). `docs-branch`에서 하다 세션을 넘기는 일은 to-do의 `손봐야 할 곳`에 받고, 그런 일이 잦은 저장소면 `handoff-unit: todo`로 바꾼다.
-- **secret을 적지 않는다.** 커밋되는 파일이다. 필요한 값은 "무엇이 필요한지"(키 이름·포트)로만 쓰고 값 자체는 쓰지 않는다.
+- **Handoff unit = merge unit = one branch = one handoff file.** The path is `<브랜치명>.md` in the `handoff` directory, with `/` in the branch name replaced by `-` (`todo/003-foo` → `docs/handoff/todo-003-foo.md`). This is the same unit worktrees attach to → "작업 격리" in [agent-workflow](../agent-workflow/SKILL.md). Repositories with no merge point may use the to-do track as the unit (`handoff-unit: todo` → [todo-unit.md](todo-unit.md)). **Only the unit changes; every other principle stays the same.**
+- **Overwrite, never append.** The file only ever holds the current state. For history, use `git log -p docs/handoff/<파일>.md`. On every update, delete dead branches and stale information.
+- **Keep it within one screen (≈50 lines).** Compress when it goes over. A long handoff drifts into a copy of the transcript, which is the most common failure mode of this pattern.
+- **Do not write what another document already holds; reference it by path.** Do not copy anything from to-dos, spec/plan, issues, or commit messages. A handoff holds **what exists only in the conversation** — why this direction, approaches already tried that failed, open questions, the next move. Do not paste file contents; point with `경로:라인`.
+- **The to-do is still the SSOT for status.** Judge "is it done or not" from the `todo` directory → [todo-workflow](../todo-workflow/SKILL.md). The handoff is a volatile layer holding only "how far it got and what the next hand does".
+- **Commit the handoff directly to `docs-branch` (default `main`), not to the work branch.** A handoff does not become true when the branch merges; it is **true now**. Trapped inside the branch, it is invisible to the very hands that need it (another session, PC, or agent) until they fetch that branch. One-line test: **if it is true even before the merge, it goes to `docs-branch`; if it becomes true only once that branch's code merges (README, API docs), it goes in the same commit as the code.**
+- **Order, not a shared commit, is the guarantee — push the branch first, then upload the handoff.** The failure to prevent is, as ever, *a handoff that goes up without the work*. `마지막 커밋 <sha>` in the handoff header must be **an already-pushed sha**. Done in reverse, the handoff ends up pointing at a commit nobody can fetch.
+- **Delete it once merged — delete it on `docs-branch`.** Do not mix the handoff deletion into the branch PR (the file was never in the branch). A surviving handoff is a ghost document.
+- **When a session starts, scan every open handoff and every in-progress to-do, then read the current branch's handoff first** (in track units, start with the index `handoff.md`). Scan, as of `docs-branch`, the `갱신` and `다음 한 수` of each file in the `handoff` directory, and the titles of items in `todo` with `상태: 진행` (→ [arrive.md](arrive.md) · [next-work](../next-work/SKILL.md)). When sessions read only the current branch's file, those starting on `docs-branch` never opened the neighbouring files, and repositories piled everything into a single `main.md` (ness 2026-12-01).
+- **Before recommending the next task, check whether another session already holds that track.** Sessions follow the same priorities (to-dos, index), so reaching for the same track is natural — what must be prevented is recommending without checking. "Is it editing files right now" (worktree mtime, `git status`) is not enough: a session waiting for a set time (such as measuring the first collection after a deploy) leaves no file traces (nowhere, 2026-12-08 — a measurement another session was waiting on was reported as this session's own remaining work). When finishing work and writing 「남은 일」, list only work inside that track, never another track's (→ [todo-stage](../todo-stage/SKILL.md)). What to look at: [next-work](../next-work/SKILL.md).
+- **Leave a claim mark when you take a track, and remove it when you let go.** It is the fast path for the check above — with the mark there is no need to infer from commit history. The format is `잡음 MM/DD HH:MM · <세션 이름>`. A mark that waits for a set time carries an end time — `잡음 12/08 22:10 · <세션 이름> · ~12/09 03:00`. The session name is one other sessions can message; if there is none, use the first 8 characters of the session ID, and failing that the PC name. A PC name alone cannot tell your mark from others' when several sessions run on one PC.
+  - Where: with `handoff-unit: todo`, that track's row in the index, at the very front of the status cell. In branch units (default), the unmerged work branch already serves as the mark (push it as soon as you create it). Only while waiting for post-merge deploy/production checks, append the mark to the end of that item in the to-do's `손봐야 할 곳`, and do not mirror it to the Issue body (→ the exception in "spec/plan 연계" of [todo-workflow](../todo-workflow/SKILL.md)).
+  - Mark when you start a track or start waiting for a set time. Remove when you let go or hand off (→ [leave.md](leave.md) step 2).
+  - **With an end time (`~`), the mark expires once that time passes; without one, it expires when its date is not today.** If you wait past midnight without an end time, both the mark and the commit check below (`--since=midnight`) go dark and the track looks free. A session that continues the next day marks again. Because marks expire by time, they are the exception to "do not put quickly-stale values in the index".
+  - No mark does not mean the track is free. PCs that have not received this rule yet, and other agents, do not mark — then do the check above in full. Even a mark dated today may belong to a session that has already ended, so do not drop the track from the candidates; show it as 「잡음 표시됨」 and let the user choose.
+- **Do not create a handoff for `docs-branch` itself (`main.md` etc.).** With no merge there is never a time to delete it, so it grows into a record store (→ "Failure mode" in [todo-unit.md](todo-unit.md)). Work done on `docs-branch` that outlives the session goes into the to-do's `손봐야 할 곳`; if that happens often in a repository, switch it to `handoff-unit: todo`.
+- **Never write secrets.** This file gets committed. State only what is needed (key names, ports), never the values.
 
-## 언제 쓰나
+## When to write one
 
-- 세션을 끝낼 때 / 컨텍스트가 한계에 가까워질 때
-- 자리를 옮길 때(집↔사무실)
-- 다른 에이전트·워크트리에 작업을 넘길 때
-- 파일 여러 개를 고친 뒤 중간에 손을 뗄 때
+- When ending a session / when context is nearly exhausted
+- When changing location (home ↔ office)
+- When passing work to another agent or worktree
+- When letting go midway after editing several files
 
-**안 쓰는 경우:** 한 세션에서 시작하고 끝나는 작업엔 만들지 않는다. 사소·기계적 변경도 마찬가지다(lightweight mode 유지).
+**When not to:** do not create one for work that starts and ends in a single session. The same goes for trivial, mechanical changes (stay in lightweight mode).
 
-### 갱신 시점
+### When to update
 
-handoff는 **작업의 기준 문서가 아니다.** 무엇을 할지·어디까지 됐는지의 기준선은 to-do와 코드/커밋이고, 매 스텝을 따라 적으면 대화록 복사본으로 드리프트한다. 반대로 "끝낼 때 한 번"에만 기대면, 컨텍스트 소진이나 크래시처럼 **손 뗄 시점을 고를 수 없는 경우** — handoff가 가장 필요한 그 경우 — 에 아무것도 남지 않는다.
+The handoff is **not the reference document for the work.** The baseline for what to do and how far it got is the to-do and the code/commits; logging every step makes it drift into a copy of the transcript. Conversely, relying on "once at the end" leaves nothing in the cases where **you cannot choose when to let go** — context exhaustion, a crash — which are exactly the cases that need a handoff most.
 
-그래서 갱신 시점은 시간이 아니라 **정보가 사라지는 속도**로 갈린다.
+So update timing is decided not by time but by **how fast the information disappears**.
 
-| 섹션 | 언제 쓰나 | 이유 |
+| Section | When to write | Why |
 | --- | --- | --- |
-| `지금 상태` · `검증 상태` · `다음 한 수` · 헤더(브랜치/sha) | 떠날 때 한 번 | `git status`/`git log`/테스트 재실행으로 언제든 복원된다. 미리 써두면 낡기만 한다 |
-| `이미 해봤고 안 된 것` · `대화에서만 나온 결정` | 그 일이 일어난 순간 | 대화에만 존재한다. 세션이 죽으면 영구 소실이고, 이게 이 문서의 실질적 최대 가치다 |
+| `지금 상태` · `검증 상태` · `다음 한 수` · header (branch/sha) | Once, when leaving | Recoverable any time via `git status`/`git log`/re-running tests. Written early, it only goes stale |
+| `이미 해봤고 안 된 것` · `대화에서만 나온 결정` | The moment it happens | It exists only in the conversation. If the session dies it is lost for good, and it is the real, greatest value of this document |
 
-트리거는 넷이다.
+There are four triggers.
 
-1. 접근이 **실패로 확정된** 순간 → `이미 해봤고 안 된 것`에 한 줄 추가.
-2. 방향을 바꾸는 **결정을 한** 순간 → `대화에서만 나온 결정`에 한 줄 추가.
-3. 컨텍스트가 한계에 가까워질 때 → 쓸 수 없게 되기 **전에** 전체 갱신.
-4. 세션 종료·자리 이동·인계 → 전체 갱신 + 커밋/push(→ [leave.md](leave.md)).
+1. The moment an approach is **confirmed as failed** → add one line to `이미 해봤고 안 된 것`.
+2. The moment you **make a decision** that changes direction → add one line to `대화에서만 나온 결정`.
+3. When context is nearly exhausted → full update **before** you lose the ability to write it.
+4. Session end, change of location, handoff → full update + commit/push (→ [leave.md](leave.md)).
 
-1·2번은 한 줄 추가라 비용이 없고 놓치면 복구가 안 된다. 3·4번이 전체를 다시 쓰는 시점이며, 이때 죽은 가지를 지워 한 화면 안으로 되돌린다.
+1 and 2 are one-line additions: they cost nothing, and a miss cannot be recovered. 3 and 4 are when you rewrite the whole file; prune dead branches then and bring it back within one screen.
 
-## 상황별로 여는 파일
+## Which file to open
 
-절차는 상황마다 파일이 따로 있다. 지금 해당하는 것만 연다.
+Each situation has its own procedure file. Open only the one that applies now.
 
-| 이런 때 | 여는 파일 |
+| Situation | File |
 | --- | --- |
-| 세션을 끝내거나 자리를 옮기거나 다른 에이전트에 넘길 때 — 작업물을 push하고 handoff를 올린다 | [leave.md](leave.md) |
-| 넘겨받은 브랜치를 이어받을 때 — handoff를 읽고 베이스라인을 다시 확인한다 | [arrive.md](arrive.md) |
-| 브랜치가 병합됐을 때 — handoff를 지우고, 교훈을 한 번 묻고, 남은 일을 to-do로 받는다 | [on-merge.md](on-merge.md) |
-| handoff를 쓰거나 갱신할 때 — 골격과 완성 조건 | [template.md](template.md) |
-| `handoff-unit: todo`인 저장소에서 handoff를 읽거나 쓰기 전 — 색인·갈래 문서 형식, 지우는 시점, 실패 모드 | [todo-unit.md](todo-unit.md) |
-| 작업 브랜치·워크트리에 있거나, 장기 실행이 작업 트리를 읽고 있거나, 여러 세션이 같은 clone을 쓰는 동안 `docs-branch` 문서를 고칠 때 — 어느 체크아웃에서 고칠지 | [docs-branch-edit.md](docs-branch-edit.md) |
+| Ending a session, changing location, or passing work to another agent — push the work and upload the handoff | [leave.md](leave.md) |
+| Picking up a branch handed to you — read the handoff and re-check the baseline | [arrive.md](arrive.md) |
+| The branch was merged — delete the handoff, ask once about lessons, move leftovers into to-dos | [on-merge.md](on-merge.md) |
+| Writing or updating a handoff — skeleton and completion conditions | [template.md](template.md) |
+| Before reading or writing a handoff in a `handoff-unit: todo` repository — index and track document formats, when to delete, failure mode | [todo-unit.md](todo-unit.md) |
+| Editing `docs-branch` documents while on a work branch/worktree, while a long run is reading the working tree, or while several sessions share a clone — which checkout to edit in | [docs-branch-edit.md](docs-branch-edit.md) |
 
-## `docs-branch` 문서를 커밋할 때
+## Committing `docs-branch` documents
 
-작업 브랜치·워크트리에 있거나, 장기 실행이 작업 트리를 읽고 있거나, 여러 세션이 같은 clone을 쓰면 먼저 [docs-branch-edit.md](docs-branch-edit.md)를 연다 — 어느 체크아웃에서 고칠지가 거기 있다. 아래 둘은 모든 `docs-branch` 커밋에 붙는다.
+If you are on a work branch/worktree, a long run is reading the working tree, or several sessions share the clone, open [docs-branch-edit.md](docs-branch-edit.md) first — it says which checkout to edit in. The two rules below apply to every `docs-branch` commit.
 
-- **커밋 직전에 브랜치와 스테이징을 확인한다.** `git branch --show-current`와 `git diff --cached --name-status`가 예상(브랜치 이름 · 내가 고친 파일만)과 다르면 멈춘다. rename은 `--name-only`에 새 경로만 나오므로 `--name-status`로 본다. 경로를 지정해 커밋하면(`git commit -- <경로>`) 인덱스에 있던 다른 변경이 섞이지 않는다.
-- **`pull` 성공을 확인한 뒤 편집·커밋한다.** `git pull --rebase && <편집>` 다음 줄에 `git add … && git commit`을 두면, pull이 실패했을 때 편집만 건너뛰고 커밋·push는 돈다 — 「to-do 갱신」 커밋에 to-do가 빠졌다(money-fab, 2026-10-29). 한 체인으로 묶거나 `set -e`를 두고, 커밋 뒤 `git show --stat HEAD`로 의도한 파일이 들어갔는지 본다. pull이 `There is no tracking information for the current branch`로 실패하면 체크아웃이 예상한 브랜치가 아니라는 신호다(ness, 2026-11-19).
+- **Check the branch and the staging area right before committing.** Stop if `git branch --show-current` and `git diff --cached --name-status` differ from what you expect (the branch name; only files you edited). Use `--name-status`, because for a rename `--name-only` shows only the new path. Committing with explicit paths (`git commit -- <경로>`) keeps other changes already in the index out.
+- **Edit and commit only after confirming that `pull` succeeded.** If `git pull --rebase && <편집>` is followed on the next line by `git add … && git commit`, a failed pull skips only the edit while the commit and push still run — a "to-do update" commit went out without the to-do (money-fab, 2026-10-29). Chain it all together or use `set -e`, and after committing check with `git show --stat HEAD` that the intended files are in. If pull fails with `There is no tracking information for the current branch`, the checkout is not on the branch you expected (ness, 2026-11-19).
 
-## 주의
+## Cautions
 
-- **`wip:` 커밋도 pre-commit 훅을 우회하지 않는다.** `--no-verify` 금지는 그대로다. lint-staged는 대개 반쯤 짠 코드도 통과하고, 통과 못 할 정도면 실제로 깨진 상태이므로 정리하고 커밋한다. 정말 막혔으면 그 사실 자체를 handoff의 `이미 해봤고 안 된 것`에 적는다.
-- **브랜치 diff에 handoff가 보이면 잘못 올라간 것이다.** 워크트리에서 습관적으로 `git add`한 경우가 대부분이다. 브랜치에서 빼고 `docs-branch`에 다시 올린다.
-- **handoff는 상태 SSOT가 아니다.** 완료 판정은 to-do에서만 한다. handoff에 "완료"라고 적혀 있어도 판단 근거로 쓰지 않는다.
-- **병합 후 남은 파일은 유령이다.** `handoff` 디렉터리엔 **브랜치와 1:1로 짝지어지는 파일만** 둔다(템플릿·README 금지 — 짝 없는 파일이 섞이면 이 점검이 무의미해진다). 가끔 `ls <handoff>/`와 `git branch -a`를 대조해 죽은 브랜치의 handoff가 남아있지 않은지 확인한다. 갈래 단위면 짝은 브랜치가 아니라 **열린 to-do**다(색인 `handoff.md` 하나만 예외) — `done/`에 있는 번호의 갈래 문서가 남아 있으면 유령이다.
-- **타임스탬프별로 파일을 쌓지 않는다.** 다음 손이 "어느 게 최신이냐"를 판독해야 하는 순간 handoff는 목적을 잃는다.
+- **`wip:` commits do not bypass the pre-commit hook either.** The ban on `--no-verify` stands. lint-staged usually passes even half-written code; if it cannot pass, the code is actually broken, so clean it up and commit. If you are truly stuck, write that fact itself into the handoff's `이미 해봤고 안 된 것`.
+- **A handoff visible in the branch diff was uploaded to the wrong place.** Usually it is a habitual `git add` in the worktree. Remove it from the branch and upload it to `docs-branch` again.
+- **The handoff is not the status SSOT.** Judge completion only from the to-do. Even if the handoff says "완료", do not use it as evidence.
+- **A file left after the merge is a ghost.** Keep in the `handoff` directory **only files that pair 1:1 with a branch** (no templates, no README — unpaired files make this check meaningless). Now and then compare `ls <handoff>/` with `git branch -a` to make sure no dead branch's handoff remains. In track units the pair is not a branch but an **open to-do** (the index `handoff.md` is the only exception) — a track document whose number is in `done/` is a ghost.
+- **Do not pile up timestamped files.** The moment the next hand has to work out "which one is latest", the handoff has lost its purpose.
 
-## 필요한 프로젝트 파라미터
+## Required project parameters
 
-- `docs-branch` — handoff를 직접 커밋할 브랜치(기본 `main`). 통합 브랜치가 `dev`인 프로젝트는 `dev`. main이 보호돼 직접 push가 막히는 저장소만 `docs-branch: branch`로 선언하고 이유를 `decisions`에 남긴다 — 그 경우에만 옛 방식대로 작업 브랜치에 싣는다.
-- `handoff` — handoff 문서 디렉터리(기본 `docs/handoff/`). 이 문서의 모든 `docs/handoff/<브랜치명>.md`는 이 파라미터 + `<브랜치명>.md`로 읽는다.
-- `handoff-unit` — 인계 단위. `branch`(기본 · 생략 가능)면 브랜치당 1개 · 병합 시 삭제, `todo`면 색인 `handoff.md` + `handoff-<todo번호>.md` · to-do가 닫힐 때 삭제(→ [todo-unit.md](todo-unit.md)). `todo`는 이유를 `decisions`에 남긴다.
-- `todo` — 상태 SSOT 경로. "됐나 안 됐나"는 handoff가 아니라 여기서 판단한다.
-- `verify` — `검증 상태` 줄에 적고, 도착할 때 다시 돌릴 명령.
-- 빈 디렉터리는 git이 추적하지 않는다. `handoff` 디렉터리는 첫 문서를 쓸 때 생기므로 미리 만들 이유가 없다.
-- 골격 파일은 dev-conventions `project/handoff.template.md`다([template.md](template.md)와 같은 내용 — 한쪽을 고치면 다른 쪽도 맞춘다).
+- `docs-branch` — the branch handoffs are committed to directly (default `main`). For projects whose integration branch is `dev`, use `dev`. Only repositories where main is protected against direct push declare `docs-branch: branch` and record the reason in `decisions` — only then does the handoff ride on the work branch, the old way.
+- `handoff` — the handoff document directory (default `docs/handoff/`). Read every `docs/handoff/<브랜치명>.md` in this document as this parameter + `<브랜치명>.md`.
+- `handoff-unit` — the handoff unit. `branch` (default, may be omitted): one per branch, deleted on merge. `todo`: index `handoff.md` + `handoff-<todo번호>.md`, deleted when the to-do closes (→ [todo-unit.md](todo-unit.md)). For `todo`, record the reason in `decisions`.
+- `todo` — the status SSOT path. Judge "is it done or not" here, not in the handoff.
+- `verify` — the command to write on the `검증 상태` line and to re-run on arrival.
+- git does not track empty directories. The `handoff` directory appears when the first document is written, so there is no reason to create it in advance.
+- The skeleton file is dev-conventions `project/handoff.template.md` (same content as [template.md](template.md) — when you change one, change the other).
